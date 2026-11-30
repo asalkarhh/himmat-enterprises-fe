@@ -28,36 +28,97 @@ export const Modal: React.FC<ModalProps> = ({
   const modalRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
 
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    previouslyFocusedElementRef.current = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusables = modalRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+
+        const firstElement = focusables[0];
+        const lastElement = focusables[focusables.length - 1];
+
+        if (e.shiftKey) {
+          if (document.activeElement === firstElement) {
+            e.preventDefault();
+            lastElement.focus();
+          }
+        } else {
+          if (document.activeElement === lastElement) {
+            e.preventDefault();
+            firstElement.focus();
+          }
+        }
       }
     };
 
-    if (isOpen) {
-      previouslyFocusedElementRef.current = document.activeElement as HTMLElement | null;
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
 
-      // Focus first focusable element inside modal
-      requestAnimationFrame(() => {
-        const focusable = modalRef.current?.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    // Focus initial element inside modal when opened
+    const rafId = requestAnimationFrame(() => {
+      if (!modalRef.current) return;
+
+      // If active element is already inside modal (e.g. autoFocus), preserve it
+      if (modalRef.current.contains(document.activeElement)) {
+        return;
+      }
+
+      // Check for explicit autoFocus element inside modal content
+      const autoFocusEl = modalRef.current.querySelector<HTMLElement>('[autofocus]');
+      if (autoFocusEl) {
+        autoFocusEl.focus();
+        return;
+      }
+
+      // Check for first interactive input/textarea/select
+      const firstInput = modalRef.current.querySelector<HTMLElement>(
+        'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled])'
+      );
+      if (firstInput) {
+        firstInput.focus();
+        return;
+      }
+
+      // Fallback: focus first focusable element (prefer non-close button if available)
+      const focusable = modalRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable.length > 0) {
+        const nonCloseBtn = Array.from(focusable).find(
+          (el) => el.getAttribute('aria-label') !== 'Close dialog'
         );
-        if (focusable && focusable.length > 0) {
+        if (nonCloseBtn) {
+          nonCloseBtn.focus();
+        } else {
           focusable[0].focus();
         }
-      });
-    }
+      }
+    });
 
     return () => {
+      cancelAnimationFrame(rafId);
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
       previouslyFocusedElementRef.current?.focus();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

@@ -18,6 +18,7 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { TableSkeleton } from '../../components/ui/LoadingSkeleton';
 import { DateDisplay } from '../../components/ui/DateDisplay';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { formatPercent, isWholeNumberInput, toWholeNumberString } from '../../utils/formatters';
 import { CategoryDto } from '../../types/catalog.types';
 import { ApiError } from '../../types/api.types';
 
@@ -35,13 +36,13 @@ export const CategoriesPage: React.FC = () => {
 
   // Form state
   const [newName, setNewName] = useState('');
-  const [newPurchaseDiscount, setNewPurchaseDiscount] = useState('0.00');
-  const [newSalesDiscount, setNewSalesDiscount] = useState('0.00');
+  const [newPurchaseDiscount, setNewPurchaseDiscount] = useState('0');
+  const [newSalesDiscount, setNewSalesDiscount] = useState('0');
   const [createError, setCreateError] = useState<string | null>(null);
 
   const [editName, setEditName] = useState('');
-  const [editPurchaseDiscount, setEditPurchaseDiscount] = useState('0.00');
-  const [editSalesDiscount, setEditSalesDiscount] = useState('0.00');
+  const [editPurchaseDiscount, setEditPurchaseDiscount] = useState('0');
+  const [editSalesDiscount, setEditSalesDiscount] = useState('0');
   const [editIsActive, setEditIsActive] = useState(true);
   const [editError, setEditError] = useState<string | null>(null);
 
@@ -109,16 +110,16 @@ export const CategoriesPage: React.FC = () => {
 
   const resetCreateForm = () => {
     setNewName('');
-    setNewPurchaseDiscount('0.00');
-    setNewSalesDiscount('0.00');
+    setNewPurchaseDiscount('0');
+    setNewSalesDiscount('0');
     setCreateError(null);
   };
 
   const handleOpenEdit = (category: CategoryDto) => {
     setEditingCategory(category);
     setEditName(category.name);
-    setEditPurchaseDiscount(category.purchaseDiscountPct || '0.00');
-    setEditSalesDiscount(category.salesDiscountPct || '0.00');
+    setEditPurchaseDiscount(toWholeNumberString(category.purchaseDiscountPct, '0'));
+    setEditSalesDiscount(toWholeNumberString(category.salesDiscountPct, '0'));
     setEditIsActive(category.isActive);
     setEditError(null);
   };
@@ -131,8 +132,17 @@ export const CategoriesPage: React.FC = () => {
       return;
     }
 
-    const pDisc = parseFloat(newPurchaseDiscount);
-    const sDisc = parseFloat(newSalesDiscount);
+    if (!isWholeNumberInput(newPurchaseDiscount) || newPurchaseDiscount === '') {
+      setCreateError('Purchase discount must be a whole number between 0% and 100%.');
+      return;
+    }
+    if (!isWholeNumberInput(newSalesDiscount) || newSalesDiscount === '') {
+      setCreateError('Sales discount must be a whole number between 0% and 100%.');
+      return;
+    }
+
+    const pDisc = parseInt(newPurchaseDiscount, 10);
+    const sDisc = parseInt(newSalesDiscount, 10);
     if (isNaN(pDisc) || pDisc < 0 || pDisc > 100) {
       setCreateError('Purchase discount must be between 0% and 100%.');
       return;
@@ -144,8 +154,8 @@ export const CategoriesPage: React.FC = () => {
 
     createMutation.mutate({
       name: newName.trim(),
-      purchaseDiscountPct: newPurchaseDiscount,
-      salesDiscountPct: newSalesDiscount,
+      purchaseDiscountPct: String(pDisc),
+      salesDiscountPct: String(sDisc),
     });
   };
 
@@ -158,8 +168,17 @@ export const CategoriesPage: React.FC = () => {
       return;
     }
 
-    const pDisc = parseFloat(editPurchaseDiscount);
-    const sDisc = parseFloat(editSalesDiscount);
+    if (!isWholeNumberInput(editPurchaseDiscount) || editPurchaseDiscount === '') {
+      setEditError('Purchase discount must be a whole number between 0% and 100%.');
+      return;
+    }
+    if (!isWholeNumberInput(editSalesDiscount) || editSalesDiscount === '') {
+      setEditError('Sales discount must be a whole number between 0% and 100%.');
+      return;
+    }
+
+    const pDisc = parseInt(editPurchaseDiscount, 10);
+    const sDisc = parseInt(editSalesDiscount, 10);
     if (isNaN(pDisc) || pDisc < 0 || pDisc > 100) {
       setEditError('Purchase discount must be between 0% and 100%.');
       return;
@@ -173,8 +192,8 @@ export const CategoriesPage: React.FC = () => {
       id: editingCategory.id,
       payload: {
         name: editName.trim(),
-        purchaseDiscountPct: editPurchaseDiscount,
-        salesDiscountPct: editSalesDiscount,
+        purchaseDiscountPct: String(pDisc),
+        salesDiscountPct: String(sDisc),
         isActive: editIsActive,
         expectedVersion: editingCategory.version,
       },
@@ -302,10 +321,10 @@ export const CategoriesPage: React.FC = () => {
                     <span className="font-semibold text-slate-900">{cat.name}</span>
                   </TableCell>
                   <TableCell align="right" className="font-mono text-sm text-slate-800">
-                    {parseFloat(cat.purchaseDiscountPct || '0').toFixed(2)}%
+                    {formatPercent(cat.purchaseDiscountPct)}
                   </TableCell>
                   <TableCell align="right" className="font-mono text-sm text-slate-800">
-                    {parseFloat(cat.salesDiscountPct || '0').toFixed(2)}%
+                    {formatPercent(cat.salesDiscountPct)}
                   </TableCell>
                   <TableCell align="center">
                     <Badge variant={cat.isActive ? 'success' : 'danger'} size="sm">
@@ -398,11 +417,13 @@ export const CategoriesPage: React.FC = () => {
             <Input
               label="Purchase Discount %"
               type="number"
-              step="0.01"
+              step="1"
               min="0"
               max="100"
               value={newPurchaseDiscount}
-              onChange={(e) => setNewPurchaseDiscount(e.target.value)}
+              onChange={(e) => {
+                if (isWholeNumberInput(e.target.value)) setNewPurchaseDiscount(e.target.value);
+              }}
               helperText="Vendor discount off MRP (0–100%)"
               disabled={createMutation.isPending}
             />
@@ -410,11 +431,13 @@ export const CategoriesPage: React.FC = () => {
             <Input
               label="Sales Discount %"
               type="number"
-              step="0.01"
+              step="1"
               min="0"
               max="100"
               value={newSalesDiscount}
-              onChange={(e) => setNewSalesDiscount(e.target.value)}
+              onChange={(e) => {
+                if (isWholeNumberInput(e.target.value)) setNewSalesDiscount(e.target.value);
+              }}
               helperText="Customer discount off MRP (0–100%)"
               disabled={createMutation.isPending}
             />
@@ -467,11 +490,13 @@ export const CategoriesPage: React.FC = () => {
             <Input
               label="Purchase Discount %"
               type="number"
-              step="0.01"
+              step="1"
               min="0"
               max="100"
               value={editPurchaseDiscount}
-              onChange={(e) => setEditPurchaseDiscount(e.target.value)}
+              onChange={(e) => {
+                if (isWholeNumberInput(e.target.value)) setEditPurchaseDiscount(e.target.value);
+              }}
               helperText="Vendor discount off MRP"
               disabled={updateMutation.isPending}
             />
@@ -479,11 +504,13 @@ export const CategoriesPage: React.FC = () => {
             <Input
               label="Sales Discount %"
               type="number"
-              step="0.01"
+              step="1"
               min="0"
               max="100"
               value={editSalesDiscount}
-              onChange={(e) => setEditSalesDiscount(e.target.value)}
+              onChange={(e) => {
+                if (isWholeNumberInput(e.target.value)) setEditSalesDiscount(e.target.value);
+              }}
               helperText="Customer discount off MRP"
               disabled={updateMutation.isPending}
             />

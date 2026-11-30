@@ -36,7 +36,7 @@ import {
 import { CustomerDto, CustomerSiteDto } from '../../types/party.types';
 import { ProductVariantDto } from '../../types/catalog.types';
 import { PaymentComponentDto } from '../../types/purchase.types';
-import { formatInr, formatBusinessDate } from '../../utils/formatters';
+import { formatInr, formatBusinessDate, formatPercent, isWholeNumberInput, toWholeNumberString } from '../../utils/formatters';
 import { generateIdempotencyKey, parseApiError } from '../../api/apiHelpers';
 
 interface LineFormState {
@@ -222,7 +222,7 @@ export const CreateInvoicePage: React.FC = () => {
   };
 
   const handlePriceOverrideChange = (idx: number, val: string) => {
-    if (val === '' || /^\d*(\.\d{0,2})?$/.test(val)) {
+    if (isWholeNumberInput(val)) {
       const next = [...lines];
       next[idx] = { ...next[idx], unitPriceOverride: val };
       setLines(next);
@@ -236,8 +236,8 @@ export const CreateInvoicePage: React.FC = () => {
   };
 
   const handleDiscountChange = (idx: number, val: string) => {
-    if (val === '' || /^\d*(\.\d{0,4})?$/.test(val)) {
-      const num = parseFloat(val);
+    if (isWholeNumberInput(val)) {
+      const num = parseInt(val, 10);
       if (isNaN(num) || (num >= 0 && num <= 100)) {
         const next = [...lines];
         next[idx] = { ...next[idx], discountPct: val };
@@ -285,13 +285,13 @@ export const CreateInvoicePage: React.FC = () => {
   // Quick action: Fill max available advance
   const handleApplyMaxAdvance = () => {
     const maxCanApply = Decimal.min(availableAdvanceCredit, totalPayableDec);
-    setApplyAdvanceAmount(maxCanApply.toFixed(2));
+    setApplyAdvanceAmount(toWholeNumberString(maxCanApply.toFixed(), '0'));
   };
 
   // Quick action: Pay full remaining balance now
   const handlePayRemainingBalance = () => {
     const rem = totalPayableDec.minus(advanceAppliedDec);
-    const target = rem.greaterThan(0) ? rem.toFixed(2) : '0.00';
+    const target = rem.greaterThan(0) ? toWholeNumberString(rem.toFixed(), '0') : '0';
     setRecordPaymentNow(true);
     setPaymentComponents([{ method: 'CASH', amount: target, onlineReference: '' }]);
   };
@@ -410,8 +410,15 @@ export const CreateInvoicePage: React.FC = () => {
       if (apiErr.code === 'TIMEOUT' || apiErr.code === 'NETWORK_ERROR') {
         setUncertainState({ idempotencyKey, requestPayload });
         setFormError('Network timeout: The invoice submission request took too long. The server outcome is uncertain. You can safely retry with the same submission key, or check the invoices list.');
-      } else if (apiErr.status === 409 || apiErr.code === 'PRICING_CHANGED') {
+      } else if (apiErr.code === 'PRICING_CHANGED') {
+        queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
+        queryClient.invalidateQueries({ queryKey: queryKeys.variants.all });
         setFormError('Pricing conflict: Catalog prices or variant definitions changed since preview. Please review updated prices and confirm again.');
+        setIsReviewStep(false);
+      } else if (apiErr.code === 'STALE_VERSION' || apiErr.status === 409) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.variants.all });
+        queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
+        setFormError(apiErr.message || 'Conflict: Catalog or stock data changed. Please review updated details and try again.');
         setIsReviewStep(false);
       } else {
         setFormError(apiErr.message || 'Failed to create invoice.');
@@ -761,7 +768,7 @@ export const CreateInvoicePage: React.FC = () => {
                             <Input
                               value={line.discountPct}
                               onChange={(e) => handleDiscountChange(idx, e.target.value)}
-                              placeholder={previewLine?.discountPct ? `${previewLine.discountPct}%` : '0%'}
+                              placeholder={previewLine?.discountPct ? formatPercent(previewLine.discountPct) : '0%'}
                               className="text-right font-mono text-xs py-1.5"
                             />
                             {previewLine?.discountSource && (
@@ -772,7 +779,7 @@ export const CreateInvoicePage: React.FC = () => {
                           </td>
                           <td className="py-3 px-3 text-right font-mono text-slate-600">
                             {previewLine?.gstRatePct !== undefined && previewLine.gstRatePct !== null
-                              ? `${previewLine.gstRatePct}%`
+                              ? formatPercent(previewLine.gstRatePct)
                               : <span className="text-slate-400 italic">Unknown</span>}
                           </td>
                           <td className="py-3 px-3 text-right font-mono font-bold text-slate-900">
@@ -780,7 +787,7 @@ export const CreateInvoicePage: React.FC = () => {
                               ? formatInr(parseFloat(previewLine.lineTotal))
                               : isPreviewFetching
                               ? '...'
-                              : '₹0.00'}
+                              : '₹0'}
                           </td>
                           <td className="py-3 px-3 text-center">
                             <button
@@ -855,11 +862,11 @@ export const CreateInvoicePage: React.FC = () => {
                       value={applyAdvanceAmount}
                       onChange={(e) => {
                         const val = e.target.value;
-                        if (val === '' || /^\d*(\.\d{0,2})?$/.test(val)) {
+                        if (isWholeNumberInput(val)) {
                           setApplyAdvanceAmount(val);
                         }
                       }}
-                      placeholder="0.00"
+                      placeholder="0"
                       className="w-36 text-right font-mono text-xs py-1 bg-white"
                     />
                     <Button
@@ -913,14 +920,14 @@ export const CreateInvoicePage: React.FC = () => {
                 <div>
                   <span className="text-slate-500 block uppercase font-semibold">Gross Subtotal:</span>
                   <span className="text-base font-bold font-mono text-slate-800">
-                    {previewData ? formatInr(parseFloat(previewData.grossTotal)) : '₹0.00'}
+                    {previewData ? formatInr(parseFloat(previewData.grossTotal)) : '₹0'}
                   </span>
                 </div>
 
                 <div>
                   <span className="text-slate-500 block uppercase font-semibold">Total Discount:</span>
                   <span className="text-base font-bold font-mono text-amber-700">
-                    {previewData ? formatInr(parseFloat(previewData.totalDiscountAmount)) : '₹0.00'}
+                    {previewData ? formatInr(parseFloat(previewData.totalDiscountAmount)) : '₹0'}
                   </span>
                 </div>
 
@@ -1083,7 +1090,7 @@ export const CreateInvoicePage: React.FC = () => {
                 <div className="flex justify-between text-slate-900 font-bold pt-1 border-t border-slate-200">
                   <span>Remaining Outstanding Balance:</span>
                   <span className={remainingBalanceDec.greaterThan(0) ? 'text-rose-700 font-mono' : 'text-emerald-700'}>
-                    {remainingBalanceDec.greaterThan(0) ? formatInr(remainingBalanceDec.toNumber()) : '₹0.00 (Fully Settled)'}
+                    {remainingBalanceDec.greaterThan(0) ? formatInr(remainingBalanceDec.toNumber()) : '₹0 (Fully Settled)'}
                   </span>
                 </div>
                 {newAdvanceCreditDec.greaterThan(0) && (

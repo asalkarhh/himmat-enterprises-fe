@@ -24,7 +24,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 import { TableSkeleton } from '../ui/LoadingSkeleton';
 import { ErrorMessage } from '../ui/ErrorMessage';
 import { EmptyState } from '../ui/EmptyState';
-import { formatInr } from '../../utils/formatters';
+import { formatInr, formatPercent } from '../../utils/formatters';
 
 const getDefaultDates = () => {
   const end = new Date();
@@ -236,7 +236,7 @@ export const ProfitReportView: React.FC = () => {
             <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
               <span>Gross Margin:</span>
               <span className="font-semibold text-teal-700 font-mono">
-                {summaryData.knownGrossMarginPct}%
+                {formatPercent(summaryData.knownGrossMarginPct)}
               </span>
             </div>
           </Card>
@@ -276,7 +276,7 @@ export const ProfitReportView: React.FC = () => {
                     : 'danger'
                 }
               >
-                {summaryData.costCoveragePct}% Documented
+                {formatPercent(summaryData.costCoveragePct)} Documented
               </Badge>
             </div>
             <div className="w-full bg-slate-100 rounded-full h-2.5 mb-2">
@@ -411,7 +411,7 @@ export const ProfitReportView: React.FC = () => {
                                   : 'text-rose-600'
                               }`}
                             >
-                              {p.grossMarginPct}%
+                              {formatPercent(p.grossMarginPct)}
                             </span>
                           ) : (
                             <span className="text-slate-400">—</span>

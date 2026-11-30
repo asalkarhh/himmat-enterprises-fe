@@ -528,7 +528,7 @@ export const SupplierDetailPage: React.FC = () => {
                 ) : currentBalNum < 0 ? (
                   <span className="text-teal-700 font-semibold">Supplier Holds Advance</span>
                 ) : (
-                  <span className="text-slate-600">Settled (₹0.00)</span>
+                  <span className="text-slate-600">Settled (₹0)</span>
                 )}
               </span>
             </div>

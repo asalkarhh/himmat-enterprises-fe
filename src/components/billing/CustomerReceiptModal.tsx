@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Decimal from 'decimal.js';
 import { Receipt, ArrowRight } from 'lucide-react';
@@ -15,7 +15,7 @@ import {
   InvoiceAllocationRequest,
 } from '../../types/billing.types';
 import { PaymentComponentDto } from '../../types/purchase.types';
-import { formatInr, formatBusinessDate } from '../../utils/formatters';
+import { formatInr, formatBusinessDate, isWholeNumberInput, toWholeNumberString } from '../../utils/formatters';
 import { generateIdempotencyKey, parseApiError } from '../../api/apiHelpers';
 
 export interface CustomerReceiptModalProps {
@@ -57,24 +57,38 @@ export const CustomerReceiptModal: React.FC<CustomerReceiptModalProps> = ({
     enabled: isOpen && !!customer.id,
   });
 
-  const unpaidInvoices = (invoicesData?.data || []).filter(
-    (inv) => parseFloat(inv.outstandingAmount) > 0 && inv.status === 'POSTED'
+  const unpaidInvoices = useMemo(
+    () =>
+      (invoicesData?.data || []).filter(
+        (inv) => parseFloat(inv.outstandingAmount) > 0 && inv.status === 'POSTED'
+      ),
+    [invoicesData]
   );
 
-  // Pre-fill preselected invoice
+  // Pre-fill preselected invoice once per modal open so user edits aren't overwritten
+  const hasPrefilledRef = useRef<string | number | null>(null);
   useEffect(() => {
-    if (preselectedInvoiceId && unpaidInvoices.length > 0) {
+    if (!isOpen) {
+      hasPrefilledRef.current = null;
+      return;
+    }
+    if (
+      preselectedInvoiceId &&
+      unpaidInvoices.length > 0 &&
+      hasPrefilledRef.current !== preselectedInvoiceId
+    ) {
       const match = unpaidInvoices.find((i) => String(i.id) === String(preselectedInvoiceId));
       if (match) {
-        const outStr = match.outstandingAmount;
+        const outStr = toWholeNumberString(match.outstandingAmount, '0');
         setComponents([{ method: 'CASH', amount: outStr, onlineReference: '' }]);
         setAllocations({ [match.id]: outStr });
+        hasPrefilledRef.current = preselectedInvoiceId;
       }
     }
-  }, [preselectedInvoiceId, unpaidInvoices]);
+  }, [isOpen, preselectedInvoiceId, unpaidInvoices]);
 
   const handleAllocationChange = (invoiceId: string, val: string) => {
-    if (val === '' || /^\d*(\.\d{0,2})?$/.test(val)) {
+    if (isWholeNumberInput(val)) {
       setAllocations((prev) => ({ ...prev, [invoiceId]: val }));
     }
   };
@@ -100,9 +114,45 @@ export const CustomerReceiptModal: React.FC<CustomerReceiptModalProps> = ({
 
   const unallocatedAmount = Decimal.max(0, componentsTotal.minus(allocatedTotal));
 
+  const adjustComponentsTotal = (
+    prev: PaymentComponentDto[],
+    delta: Decimal
+  ): PaymentComponentDto[] => {
+    if (delta.isZero()) return prev;
+    if (delta.greaterThan(0)) {
+      if (prev.length === 0) {
+        return [{ method: 'CASH', amount: toWholeNumberString(delta.toFixed(), '0'), onlineReference: '' }];
+      }
+      const firstAmt =
+        prev[0].amount && !isNaN(Number(prev[0].amount)) ? new Decimal(prev[0].amount) : new Decimal(0);
+      return [
+        { ...prev[0], amount: toWholeNumberString(firstAmt.plus(delta).toFixed(), '0') },
+        ...prev.slice(1),
+      ];
+    }
+
+    let remainingToSubtract = delta.abs();
+    const next = prev.map((c) => ({ ...c }));
+    for (let i = next.length - 1; i >= 0 && remainingToSubtract.greaterThan(0); i--) {
+      const amt =
+        next[i].amount && !isNaN(Number(next[i].amount)) ? new Decimal(next[i].amount) : new Decimal(0);
+      if (amt.lessThanOrEqualTo(0)) continue;
+      if (amt.greaterThan(remainingToSubtract)) {
+        next[i].amount = toWholeNumberString(amt.minus(remainingToSubtract).toFixed(), '');
+        remainingToSubtract = new Decimal(0);
+      } else {
+        remainingToSubtract = remainingToSubtract.minus(amt);
+        next[i].amount = '';
+      }
+    }
+    return next;
+  };
+
   const handleSetMaxAllocation = (invoiceId: string, outstanding: string) => {
     const outDec = new Decimal(outstanding);
-    // Remaining unallocated from components
+    const outWholeStr = toWholeNumberString(outDec.toFixed(), '0');
+
+    // Calculate allocations already assigned to other invoices
     let allocatedToOthers = new Decimal(0);
     Object.entries(allocations).forEach(([iId, val]) => {
       if (iId !== invoiceId && val && !isNaN(Number(val))) {
@@ -110,11 +160,33 @@ export const CustomerReceiptModal: React.FC<CustomerReceiptModalProps> = ({
       }
     });
 
-    const maxCanAllocate = Decimal.max(0, Decimal.min(outDec, componentsTotal.minus(allocatedToOthers)));
+    const currentRaw = allocations[invoiceId] || '';
+    const isAlreadyMax =
+      currentRaw !== '' &&
+      outDec.greaterThan(0) &&
+      toWholeNumberString(currentRaw, '0') === outWholeStr;
+
+    if (isAlreadyMax) {
+      // Second click on Max cancels this invoice's allocation and reduces tendered total accordingly
+      setAllocations((prev) => ({
+        ...prev,
+        [invoiceId]: '',
+      }));
+      setComponents((prev) => adjustComponentsTotal(prev, outDec.negated()));
+      return;
+    }
+
+    // First click on Max always sets full outstanding amount and raises tendered amount if needed
+    const newTotalAllocated = allocatedToOthers.plus(outDec);
+    const deficit = newTotalAllocated.minus(componentsTotal);
+
     setAllocations((prev) => ({
       ...prev,
-      [invoiceId]: maxCanAllocate.toFixed(2),
+      [invoiceId]: outWholeStr,
     }));
+    if (deficit.greaterThan(0)) {
+      setComponents((prev) => adjustComponentsTotal(prev, deficit));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -306,14 +378,27 @@ export const CustomerReceiptModal: React.FC<CustomerReceiptModalProps> = ({
                             <Input
                               value={currentVal}
                               onChange={(e) => handleAllocationChange(inv.id, e.target.value)}
-                              placeholder="0.00"
+                              placeholder="0"
                               className="w-28 text-right font-mono text-xs py-1"
                             />
                             <Button
                               type="button"
-                              variant="ghost"
+                              variant={
+                                currentVal !== '' &&
+                                toWholeNumberString(currentVal, '0') ===
+                                  toWholeNumberString(inv.outstandingAmount, '0')
+                                  ? 'secondary'
+                                  : 'ghost'
+                              }
                               size="sm"
                               onClick={() => handleSetMaxAllocation(inv.id, inv.outstandingAmount)}
+                              title={
+                                currentVal !== '' &&
+                                toWholeNumberString(currentVal, '0') ===
+                                  toWholeNumberString(inv.outstandingAmount, '0')
+                                  ? 'Click again to clear allocation'
+                                  : 'Fill full outstanding amount'
+                              }
                               className="text-[10px] px-1.5 py-0.5 h-7 text-teal-700 hover:bg-teal-50"
                             >
                               Max

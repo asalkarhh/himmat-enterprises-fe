@@ -25,6 +25,7 @@ import { MoneyDisplay } from '../../components/ui/MoneyDisplay';
 import { QuantityDisplay } from '../../components/ui/QuantityDisplay';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Input } from '../../components/ui/Input';
+import { formatPercent } from '../../utils/formatters';
 
 export const DashboardPage: React.FC = () => {
   const { isOwner } = useAuth();
@@ -171,7 +172,7 @@ export const DashboardPage: React.FC = () => {
                   <div>
                     <span className="text-xs text-slate-500 block">Margin Coverage</span>
                     <span className="text-base font-bold text-teal-800 tabular-nums">
-                      {data.profitSummary.coveragePct}%
+                      {formatPercent(data.profitSummary.coveragePct)}
                     </span>
                   </div>
                 </div>

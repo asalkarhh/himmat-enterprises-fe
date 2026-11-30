@@ -17,7 +17,7 @@ import {
   PaymentAllocationRequest,
 } from '../../types/purchase.types';
 import { SupplierDto } from '../../types/party.types';
-import { formatInr, formatBusinessDate } from '../../utils/formatters';
+import { formatInr, formatBusinessDate, isWholeNumberInput } from '../../utils/formatters';
 import { generateIdempotencyKey, parseApiError } from '../../api/apiHelpers';
 
 export interface SupplierPaymentModalProps {
@@ -61,7 +61,7 @@ export const SupplierPaymentModal: React.FC<SupplierPaymentModalProps> = ({
   );
 
   const handleAllocationChange = (purchaseId: string, val: string) => {
-    if (val === '' || /^\d*(\.\d{0,2})?$/.test(val)) {
+    if (isWholeNumberInput(val)) {
       setAllocations((prev) => ({ ...prev, [purchaseId]: val }));
     }
   };
@@ -225,7 +225,7 @@ export const SupplierPaymentModal: React.FC<SupplierPaymentModalProps> = ({
                       </td>
                       <td className="py-2 px-3 text-right">
                         <Input
-                          placeholder="0.00"
+                          placeholder="0"
                           value={allocations[p.id] || ''}
                           onChange={(e) => handleAllocationChange(String(p.id), e.target.value)}
                           disabled={isSubmitting}

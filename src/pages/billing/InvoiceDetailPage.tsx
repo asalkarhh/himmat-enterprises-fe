@@ -31,9 +31,15 @@ import { CustomerAllocationModal } from '../../components/billing/CustomerAlloca
 import { InvoiceRevisionModal } from '../../components/billing/InvoiceRevisionModal';
 import { InvoiceRevisionDetailModal } from '../../components/billing/InvoiceRevisionDetailModal';
 import { CustomerReturnModal } from '../../components/billing/CustomerReturnModal';
-import { InvoiceRevisionResponseDto } from '../../types/billing.types';
+import { CustomerReturnDetailModal } from '../../components/billing/CustomerReturnDetailModal';
+import { CustomerReceiptDetailModal } from '../../components/billing/CustomerReceiptDetailModal';
+import {
+  InvoiceRevisionResponseDto,
+  CustomerReturnResponseDto,
+  ReceiptAllocationDto,
+} from '../../types/billing.types';
 import { useToast } from '../../hooks/useToast';
-import { formatInr, formatBusinessDate } from '../../utils/formatters';
+import { formatInr, formatBusinessDate, formatPercent } from '../../utils/formatters';
 
 export const InvoiceDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -49,6 +55,8 @@ export const InvoiceDetailPage: React.FC = () => {
   const [isRevisionModalOpen, setIsRevisionModalOpen] = useState(false);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
   const [selectedRevisionForDetail, setSelectedRevisionForDetail] = useState<InvoiceRevisionResponseDto | null>(null);
+  const [selectedReturnForDetail, setSelectedReturnForDetail] = useState<CustomerReturnResponseDto | null>(null);
+  const [selectedAllocationForDetail, setSelectedAllocationForDetail] = useState<ReceiptAllocationDto | null>(null);
 
   // Download loading states
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
@@ -89,6 +97,16 @@ export const InvoiceDetailPage: React.FC = () => {
     queryKey: queryKeys.customerReturns.listByInvoice(id || ''),
     queryFn: ({ signal }) => customerReturnApi.getReturnsByInvoice(id || '', signal),
     enabled: !!id,
+  });
+
+  // Fetch Customer Account Summary for available advance credit
+  const {
+    data: customerSummary,
+    refetch: refetchCustomerSummary,
+  } = useQuery({
+    queryKey: queryKeys.customerFinance.accountSummary(invoice?.customerId || ''),
+    queryFn: ({ signal }) => customerFinanceApi.getAccountSummary(invoice!.customerId, signal),
+    enabled: !!invoice?.customerId,
   });
 
   const handleDownloadInvoicePdf = async () => {
@@ -170,6 +188,9 @@ export const InvoiceDetailPage: React.FC = () => {
     refetch();
     refetchRevisions();
     refetchReturns();
+    if (invoice?.customerId) {
+      refetchCustomerSummary();
+    }
   };
 
   if (isLoading) {
@@ -198,6 +219,9 @@ export const InvoiceDetailPage: React.FC = () => {
   const totalAllocatedNum = parseFloat(invoice.totalAllocatedAmount || '0');
   const totalReturnedNum = parseFloat(invoice.totalReturnedAmount || '0');
   const revisionDeltaNum = effectivePayableNum - (originalPayableNum - totalReturnedNum);
+  const availableCreditNum = customerSummary
+    ? Math.max(0, parseFloat(customerSummary.unallocatedCredit || '0'))
+    : 0;
 
   // Check if any items remain returnable
   const hasReturnableItems = invoice.lines.some(
@@ -252,7 +276,25 @@ export const InvoiceDetailPage: React.FC = () => {
               size="sm"
               onClick={() => setIsAllocationModalOpen(true)}
               leftIcon={<Layers className="w-4 h-4 text-teal-600" />}
+              rightIcon={
+                customerSummary ? (
+                  <span
+                    className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono font-bold border ${
+                      availableCreditNum > 0
+                        ? 'bg-teal-50 text-teal-800 border-teal-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    {formatInr(availableCreditNum)}
+                  </span>
+                ) : undefined
+              }
               disabled={outstandingNum <= 0}
+              title={
+                outstandingNum <= 0
+                  ? 'Invoice is already settled'
+                  : `Customer available advance credit: ${formatInr(availableCreditNum)}`
+              }
             >
               Apply Credit
             </Button>
@@ -382,12 +424,27 @@ export const InvoiceDetailPage: React.FC = () => {
           <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">
             Customer & Delivery Site Details
           </h3>
-          <Link
-            to={`/customers/${invoice.customerId}`}
-            className="text-xs font-semibold text-teal-700 hover:text-teal-800 underline"
-          >
-            View Customer Profile & Ledger &rarr;
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {customerSummary && (
+              <div
+                data-testid="customer-available-credit-pill"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${
+                  availableCreditNum > 0
+                    ? 'bg-teal-50 border-teal-200 text-teal-800'
+                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                }`}
+              >
+                <span>Available Credit:</span>
+                <span className="font-mono font-bold">{formatInr(availableCreditNum)}</span>
+              </div>
+            )}
+            <Link
+              to={`/customers/${invoice.customerId}`}
+              className="text-xs font-semibold text-teal-700 hover:text-teal-800 underline"
+            >
+              View Customer Profile & Ledger &rarr;
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
@@ -562,10 +619,10 @@ export const InvoiceDetailPage: React.FC = () => {
                         {formatInr(parseFloat(line.baseUnitPrice))}
                       </TableCell>
                       <TableCell className="text-right font-mono text-slate-700">
-                        {parseFloat(line.discountPct) > 0 ? `${line.discountPct}%` : '—'}
+                        {parseFloat(line.discountPct) > 0 ? formatPercent(line.discountPct) : '—'}
                       </TableCell>
                       <TableCell className="text-right font-mono text-slate-700">
-                        {line.gstRatePct ? `${line.gstRatePct}%` : <span className="text-slate-400 italic">—</span>}
+                        {line.gstRatePct ? formatPercent(line.gstRatePct) : <span className="text-slate-400 italic">—</span>}
                       </TableCell>
                       <TableCell className="text-right font-mono font-bold text-slate-900">
                         {formatInr(parseFloat(line.lineTotal))}
@@ -793,16 +850,27 @@ export const InvoiceDetailPage: React.FC = () => {
                           {formatInr(parseFloat(ret.totalReturnAmount))}
                         </td>
                         <td className="px-4 py-2.5 text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDownloadReturnPdf(ret.id, ret.returnNumber)}
-                            isLoading={downloadingReturnPdfId === ret.id}
-                            className="text-xs px-2 py-1 h-7 text-blue-700 hover:bg-blue-50"
-                            leftIcon={<Download className="w-3.5 h-3.5" />}
-                          >
-                            Credit Note
-                          </Button>
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setSelectedReturnForDetail(ret)}
+                              className="text-xs px-2 py-1 h-7 text-slate-700 hover:bg-slate-100"
+                              leftIcon={<Eye className="w-3.5 h-3.5" />}
+                            >
+                              View
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDownloadReturnPdf(ret.id, ret.returnNumber)}
+                              isLoading={downloadingReturnPdfId === ret.id}
+                              className="text-xs px-2 py-1 h-7 text-blue-700 hover:bg-blue-50"
+                              leftIcon={<Download className="w-3.5 h-3.5" />}
+                            >
+                              Credit Note
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -867,15 +935,26 @@ export const InvoiceDetailPage: React.FC = () => {
                         {formatInr(parseFloat(alloc.allocatedAmount))}
                       </td>
                       <td className="px-4 py-2.5 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDownloadReceiptPdf(alloc.receiptId, alloc.receiptNumber)}
-                          className="text-xs px-2 py-1 h-7 text-teal-700 hover:bg-teal-50"
-                          leftIcon={<Download className="w-3.5 h-3.5" />}
-                        >
-                          Receipt PDF
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setSelectedAllocationForDetail(alloc)}
+                            className="text-xs px-2 py-1 h-7 text-slate-700 hover:bg-slate-100"
+                            leftIcon={<Eye className="w-3.5 h-3.5" />}
+                          >
+                            View
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDownloadReceiptPdf(alloc.receiptId, alloc.receiptNumber)}
+                            className="text-xs px-2 py-1 h-7 text-teal-700 hover:bg-teal-50"
+                            leftIcon={<Download className="w-3.5 h-3.5" />}
+                          >
+                            Receipt PDF
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -935,6 +1014,26 @@ export const InvoiceDetailPage: React.FC = () => {
           onClose={() => setSelectedRevisionForDetail(null)}
           invoiceId={invoice.id}
           revision={selectedRevisionForDetail}
+        />
+      )}
+
+      {/* Customer Return Detail Modal */}
+      {selectedReturnForDetail && (
+        <CustomerReturnDetailModal
+          isOpen={!!selectedReturnForDetail}
+          onClose={() => setSelectedReturnForDetail(null)}
+          customerReturn={selectedReturnForDetail}
+        />
+      )}
+
+      {/* Customer Receipt / Payment Detail Modal */}
+      {selectedAllocationForDetail && (
+        <CustomerReceiptDetailModal
+          isOpen={!!selectedAllocationForDetail}
+          onClose={() => setSelectedAllocationForDetail(null)}
+          receiptId={selectedAllocationForDetail.receiptId}
+          receiptNumber={selectedAllocationForDetail.receiptNumber}
+          allocatedAmountToInvoice={selectedAllocationForDetail.allocatedAmount}
         />
       )}
     </div>

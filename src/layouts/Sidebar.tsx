@@ -16,32 +16,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const drawerRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
 
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   // Manage drawer focus and Escape-to-close
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
     };
 
-    if (isOpen) {
-      previouslyFocusedElementRef.current = document.activeElement as HTMLElement | null;
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
+    previouslyFocusedElementRef.current = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
 
-      requestAnimationFrame(() => {
-        const closeBtn = drawerRef.current?.querySelector<HTMLButtonElement>('button[aria-label="Close menu"]');
-        closeBtn?.focus();
-      });
-    }
+    const rafId = requestAnimationFrame(() => {
+      const closeBtn = drawerRef.current?.querySelector<HTMLButtonElement>('button[aria-label="Close menu"]');
+      closeBtn?.focus();
+    });
 
     return () => {
+      cancelAnimationFrame(rafId);
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
       previouslyFocusedElementRef.current?.focus();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   // Filter groups according to user role
   const visibleGroups = navigationConfig

@@ -22,6 +22,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       rightElement,
       id,
       disabled,
+      onKeyDown,
+      type,
+      step,
       ...props
     },
     ref
@@ -30,6 +33,16 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const inputId = id || generatedId;
     const errorId = error ? `${inputId}-error` : undefined;
     const helperId = helperText ? `${inputId}-helper` : undefined;
+    const isWholeNumberType = type === 'number';
+    const resolvedStep = isWholeNumberType ? (step ?? '1') : step;
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (isWholeNumberType && (e.key === '.' || e.key === ',' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '-')) {
+        e.preventDefault();
+        return;
+      }
+      onKeyDown?.(e);
+    };
 
     return (
       <div className="w-full space-y-1.5">
@@ -51,7 +64,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <input
             id={inputId}
             ref={ref}
+            type={type}
+            step={resolvedStep}
             disabled={disabled}
+            onKeyDown={handleKeyDown}
             aria-invalid={!!error}
             aria-describedby={error ? errorId : helperId}
             className={cn(

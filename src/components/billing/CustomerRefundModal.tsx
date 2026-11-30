@@ -19,7 +19,7 @@ import {
   CustomerRefundResponseDto,
 } from '../../types/billing.types';
 import { PaymentComponentDto } from '../../types/purchase.types';
-import { formatInr } from '../../utils/formatters';
+import { formatInr, isWholeNumberInput, toWholeNumberString } from '../../utils/formatters';
 import { generateIdempotencyKey, parseApiError } from '../../api/apiHelpers';
 
 export interface CustomerRefundModalProps {
@@ -47,10 +47,10 @@ export const CustomerRefundModal: React.FC<CustomerRefundModalProps> = ({
   const { success: toastSuccess } = useToast();
 
   const [refundDate, setRefundDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [totalAmount, setTotalAmount] = useState(defaultAmount || '');
+  const [totalAmount, setTotalAmount] = useState(toWholeNumberString(defaultAmount));
   const [reason, setReason] = useState(defaultReason || '');
   const [components, setComponents] = useState<PaymentComponentDto[]>([
-    { method: 'CASH', amount: defaultAmount || '', onlineReference: '' },
+    { method: 'CASH', amount: toWholeNumberString(defaultAmount), onlineReference: '' },
   ]);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -66,8 +66,9 @@ export const CustomerRefundModal: React.FC<CustomerRefundModalProps> = ({
   // Sync default amount if provided later
   useEffect(() => {
     if (defaultAmount) {
-      setTotalAmount(defaultAmount);
-      setComponents([{ method: 'CASH', amount: defaultAmount, onlineReference: '' }]);
+      const wholeDefault = toWholeNumberString(defaultAmount);
+      setTotalAmount(wholeDefault);
+      setComponents([{ method: 'CASH', amount: wholeDefault, onlineReference: '' }]);
     }
     if (defaultReason) {
       setReason(defaultReason);
@@ -220,11 +221,11 @@ export const CustomerRefundModal: React.FC<CustomerRefundModalProps> = ({
                 value={totalAmount}
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (val === '' || /^\d*(\.\d{0,2})?$/.test(val)) {
+                  if (isWholeNumberInput(val)) {
                     setTotalAmount(val);
                   }
                 }}
-                placeholder="0.00"
+                placeholder="0"
                 className="font-mono"
                 required
               />
@@ -233,8 +234,9 @@ export const CustomerRefundModal: React.FC<CustomerRefundModalProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  setTotalAmount(availableCreditNum.toFixed(2));
-                  setComponents([{ method: 'CASH', amount: availableCreditNum.toFixed(2), onlineReference: '' }]);
+                  const maxWhole = toWholeNumberString(availableCreditNum, '0');
+                  setTotalAmount(maxWhole);
+                  setComponents([{ method: 'CASH', amount: maxWhole, onlineReference: '' }]);
                 }}
                 disabled={availableCreditNum <= 0}
                 className="shrink-0 text-xs"

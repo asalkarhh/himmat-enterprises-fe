@@ -121,7 +121,7 @@ export const InvoiceRevisionDetailModal: React.FC<InvoiceRevisionDetailModalProp
             <div>
               <span className="text-slate-500 block">Released Allocation:</span>
               <span className="font-mono font-bold text-slate-900">
-                {releasedAllocNum > 0 ? formatInr(releasedAllocNum) : '₹0.00'}
+                {releasedAllocNum > 0 ? formatInr(releasedAllocNum) : '₹0'}
               </span>
             </div>
           </div>

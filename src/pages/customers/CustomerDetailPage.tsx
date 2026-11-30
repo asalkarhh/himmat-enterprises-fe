@@ -40,6 +40,7 @@ import { Pagination } from '../../components/ui/Pagination';
 import { CustomerReceiptModal } from '../../components/billing/CustomerReceiptModal';
 import { CustomerAllocationModal } from '../../components/billing/CustomerAllocationModal';
 import { CustomerRefundModal } from '../../components/billing/CustomerRefundModal';
+import { CustomerSiteDetailModal } from '../../components/party/CustomerSiteDetailModal';
 import {
   CustomerDto,
   CustomerSiteDto,
@@ -63,6 +64,7 @@ export const CustomerDetailPage: React.FC = () => {
   // Master Modals
   const [isEditCustomerOpen, setIsEditCustomerOpen] = useState(false);
   const [isCreateSiteOpen, setIsCreateSiteOpen] = useState(false);
+  const [viewingSite, setViewingSite] = useState<CustomerSiteDto | null>(null);
   const [editingSite, setEditingSite] = useState<CustomerSiteDto | null>(null);
   const [toggleCustomerStatusTarget, setToggleCustomerStatusTarget] = useState<CustomerDto | null>(null);
   const [toggleSiteStatusTarget, setToggleSiteStatusTarget] = useState<CustomerSiteDto | null>(null);
@@ -830,7 +832,7 @@ export const CustomerDetailPage: React.FC = () => {
                 ) : currentBalNum < 0 ? (
                   <span className="text-teal-700 font-semibold">Customer Advance Credit</span>
                 ) : (
-                  <span className="text-slate-600">Settled (₹0.00)</span>
+                  <span className="text-slate-600">Settled (₹0)</span>
                 )}
               </span>
             </div>
@@ -1098,6 +1100,16 @@ export const CustomerDetailPage: React.FC = () => {
 
                       <TableCell align="right">
                         <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setViewingSite(site)}
+                            leftIcon={<Eye className="w-3.5 h-3.5" />}
+                            className="text-teal-700 hover:bg-teal-50"
+                            aria-label={`View ${site.siteName}`}
+                          >
+                            View
+                          </Button>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -2423,6 +2435,21 @@ export const CustomerDetailPage: React.FC = () => {
             refetchCustomer();
             if (activeTab === 'ledger') refetchLedger();
             if (activeTab === 'refunds') refetchRefunds();
+          }}
+        />
+      )}
+
+      {/* Site Full Details Modal */}
+      {viewingSite && (
+        <CustomerSiteDetailModal
+          isOpen={!!viewingSite}
+          onClose={() => setViewingSite(null)}
+          customerId={customer.id}
+          customerName={customer.name}
+          site={viewingSite}
+          onEdit={(s) => {
+            setViewingSite(null);
+            handleOpenEditSite(s);
           }}
         />
       )}

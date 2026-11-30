@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Decimal from 'decimal.js';
 import { Layers, AlertCircle, ArrowRight, Wand2 } from 'lucide-react';
@@ -10,7 +10,7 @@ import { invoiceApi, customerFinanceApi } from '../../api/billing.api';
 import { queryKeys } from '../../api/queryKeys';
 import { useToast } from '../../hooks/useToast';
 import { CustomerAllocationItemRequest } from '../../types/billing.types';
-import { formatInr, formatBusinessDate } from '../../utils/formatters';
+import { formatInr, formatBusinessDate, isWholeNumberInput, toWholeNumberString } from '../../utils/formatters';
 import { generateIdempotencyKey, parseApiError } from '../../api/apiHelpers';
 
 export interface CustomerAllocationModalProps {
@@ -66,27 +66,49 @@ export const CustomerAllocationModal: React.FC<CustomerAllocationModalProps> = (
     enabled: isOpen && !!customer.id,
   });
 
-  const unpaidInvoices = (invoicesData?.data || []).filter(
-    (inv) => parseFloat(inv.outstandingAmount) > 0 && inv.status === 'POSTED'
+  const unpaidInvoices = useMemo(
+    () =>
+      (invoicesData?.data || []).filter(
+        (inv) => parseFloat(inv.outstandingAmount) > 0 && inv.status === 'POSTED'
+      ),
+    [invoicesData]
   );
 
   const selectedReceipt = receiptsWithCredit.find((r) => r.id === selectedReceiptId);
-  const availableCredit = selectedReceipt ? new Decimal(selectedReceipt.unallocatedAmount) : new Decimal(0);
+  const availableCredit = useMemo(
+    () => (selectedReceipt ? new Decimal(selectedReceipt.unallocatedAmount) : new Decimal(0)),
+    [selectedReceipt]
+  );
 
-  // Pre-fill preselected invoice if provided
+  // Pre-fill preselected invoice once per (invoice, receipt) selection so user edits persist
+  const lastPrefilledKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (preselectedInvoiceId && unpaidInvoices.length > 0 && availableCredit.greaterThan(0)) {
+    if (!isOpen) {
+      lastPrefilledKeyRef.current = null;
+      return;
+    }
+    const prefillKey =
+      preselectedInvoiceId && selectedReceiptId
+        ? `${preselectedInvoiceId}:${selectedReceiptId}`
+        : null;
+    if (
+      prefillKey &&
+      unpaidInvoices.length > 0 &&
+      availableCredit.greaterThan(0) &&
+      lastPrefilledKeyRef.current !== prefillKey
+    ) {
       const match = unpaidInvoices.find((i) => String(i.id) === String(preselectedInvoiceId));
       if (match) {
         const outDec = new Decimal(match.outstandingAmount);
         const toAlloc = Decimal.min(outDec, availableCredit);
-        setAllocations({ [match.id]: toAlloc.toFixed(2) });
+        setAllocations({ [match.id]: toWholeNumberString(toAlloc.toFixed(), '0') });
+        lastPrefilledKeyRef.current = prefillKey;
       }
     }
-  }, [preselectedInvoiceId, unpaidInvoices, availableCredit]);
+  }, [isOpen, preselectedInvoiceId, selectedReceiptId, unpaidInvoices, availableCredit]);
 
   const handleAllocationChange = (invoiceId: string, val: string) => {
-    if (val === '' || /^\d*(\.\d{0,2})?$/.test(val)) {
+    if (isWholeNumberInput(val)) {
       setAllocations((prev) => ({ ...prev, [invoiceId]: val }));
     }
   };
@@ -103,7 +125,7 @@ export const CustomerAllocationModal: React.FC<CustomerAllocationModalProps> = (
     const maxCanAllocate = Decimal.max(0, Decimal.min(outDec, availableCredit.minus(otherAllocated)));
     setAllocations((prev) => ({
       ...prev,
-      [invoiceId]: maxCanAllocate.toFixed(2),
+      [invoiceId]: toWholeNumberString(maxCanAllocate.toFixed(), '0'),
     }));
   };
 
@@ -118,7 +140,7 @@ export const CustomerAllocationModal: React.FC<CustomerAllocationModalProps> = (
       const outDec = new Decimal(inv.outstandingAmount);
       const toAllocate = Decimal.min(outDec, creditRemaining);
       if (toAllocate.greaterThan(0)) {
-        newAllocations[inv.id] = toAllocate.toFixed(2);
+        newAllocations[inv.id] = toWholeNumberString(toAllocate.toFixed(), '0');
         creditRemaining = creditRemaining.minus(toAllocate);
       }
     }
@@ -333,7 +355,7 @@ export const CustomerAllocationModal: React.FC<CustomerAllocationModalProps> = (
                               <Input
                                 value={currentVal}
                                 onChange={(e) => handleAllocationChange(inv.id, e.target.value)}
-                                placeholder="0.00"
+                                placeholder="0"
                                 className="w-28 text-right font-mono text-xs py-1"
                               />
                               <Button

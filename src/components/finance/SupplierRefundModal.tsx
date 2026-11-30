@@ -13,7 +13,7 @@ import { queryKeys } from '../../api/queryKeys';
 import { useToast } from '../../hooks/useToast';
 import { SupplierDto } from '../../types/party.types';
 import { PaymentComponentDto } from '../../types/purchase.types';
-import { formatInr } from '../../utils/formatters';
+import { formatInr, isWholeNumberInput, toWholeNumberString } from '../../utils/formatters';
 import { generateIdempotencyKey, parseApiError } from '../../api/apiHelpers';
 
 export interface SupplierRefundModalProps {
@@ -58,7 +58,7 @@ export const SupplierRefundModal: React.FC<SupplierRefundModalProps> = ({
   const isExceedingCredit = parsedAmount.greaterThan(creditDec);
 
   const handleFillMaxAmount = () => {
-    const maxStr = creditDec.toFixed(2);
+    const maxStr = toWholeNumberString(creditDec.toFixed(), '0');
     setTotalAmount(maxStr);
     setComponents([
       { method: 'CASH', amount: maxStr, onlineReference: '' },
@@ -206,11 +206,11 @@ export const SupplierRefundModal: React.FC<SupplierRefundModalProps> = ({
                 </label>
                 <Input
                   type="text"
-                  placeholder="0.00"
+                  placeholder="0"
                   value={totalAmount}
                   onChange={(e) => {
                     const val = e.target.value;
-                    if (val === '' || /^\d*(\.\d{0,2})?$/.test(val)) {
+                    if (isWholeNumberInput(val)) {
                       setTotalAmount(val);
                     }
                   }}

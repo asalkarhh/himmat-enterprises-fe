@@ -19,7 +19,7 @@ import { Card } from '../../components/ui/Card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/Table';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { PurchaseReturnModal } from '../../components/purchases/PurchaseReturnModal';
-import { formatInr, formatBusinessDate, formatDateTime } from '../../utils/formatters';
+import { formatInr, formatBusinessDate, formatDateTime, formatPercent } from '../../utils/formatters';
 import { useToast } from '../../hooks/useToast';
 
 export const PurchaseDetailPage: React.FC = () => {
@@ -296,8 +296,8 @@ export const PurchaseDetailPage: React.FC = () => {
                 <TableCell className="text-right font-medium text-slate-900">{l.remainingQuantity} pcs</TableCell>
                 <TableCell className="text-slate-600 font-medium">{l.priceBasis}</TableCell>
                 <TableCell className="text-right font-mono">{formatInr(l.enteredUnitPrice)}</TableCell>
-                <TableCell className="text-right">{l.discountPct}%</TableCell>
-                <TableCell className="text-right">{l.gstRatePct ? `${l.gstRatePct}%` : '—'}</TableCell>
+                <TableCell className="text-right">{formatPercent(l.discountPct)}</TableCell>
+                <TableCell className="text-right">{l.gstRatePct ? formatPercent(l.gstRatePct) : '—'}</TableCell>
                 <TableCell className="text-right font-mono text-slate-700">
                   {formatInr(l.grossUnitCost)}
                 </TableCell>

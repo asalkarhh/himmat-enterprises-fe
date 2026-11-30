@@ -96,6 +96,18 @@ export const BrandsPage: React.FC = () => {
     },
   });
 
+  const handleCloseCreateModal = () => {
+    setIsCreateModalOpen(false);
+    setNewName('');
+    setCreateError(null);
+  };
+
+  const handleCloseEditModal = () => {
+    setEditingBrand(null);
+    setEditName('');
+    setEditError(null);
+  };
+
   const handleOpenEdit = (brand: BrandDto) => {
     setEditingBrand(brand);
     setEditName(brand.name);
@@ -303,11 +315,7 @@ export const BrandsPage: React.FC = () => {
       {/* Create Brand Modal */}
       <Modal
         isOpen={isCreateModalOpen}
-        onClose={() => {
-          setIsCreateModalOpen(false);
-          setNewName('');
-          setCreateError(null);
-        }}
+        onClose={handleCloseCreateModal}
         title="Create New Brand"
         description="Enter manufacturer or supplier brand name."
         size="md"
@@ -332,7 +340,7 @@ export const BrandsPage: React.FC = () => {
           <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
             <Button
               variant="outline"
-              onClick={() => setIsCreateModalOpen(false)}
+              onClick={handleCloseCreateModal}
               disabled={createMutation.isPending}
             >
               Cancel
@@ -352,7 +360,7 @@ export const BrandsPage: React.FC = () => {
       {/* Edit Brand Modal */}
       <Modal
         isOpen={!!editingBrand}
-        onClose={() => setEditingBrand(null)}
+        onClose={handleCloseEditModal}
         title={`Edit Brand: ${editingBrand?.name}`}
         description="Update brand details and active availability."
         size="md"
@@ -389,7 +397,7 @@ export const BrandsPage: React.FC = () => {
             <div className="flex items-center gap-3">
               <Button
                 variant="outline"
-                onClick={() => setEditingBrand(null)}
+                onClick={handleCloseEditModal}
                 disabled={updateMutation.isPending}
               >
                 Cancel

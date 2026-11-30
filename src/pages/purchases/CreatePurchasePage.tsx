@@ -24,7 +24,7 @@ import {
 } from '../../types/purchase.types';
 import { SupplierDto } from '../../types/party.types';
 import { ProductVariantDto } from '../../types/catalog.types';
-import { formatInr } from '../../utils/formatters';
+import { formatInr, formatPercent, isWholeNumberInput, toWholeNumberString } from '../../utils/formatters';
 import { generateIdempotencyKey, parseApiError } from '../../api/apiHelpers';
 
 interface LineFormState {
@@ -97,13 +97,20 @@ export const CreatePurchasePage: React.FC = () => {
       ...next[idx],
       variantId: varId,
       variant,
-      // If variant has gstRatePct, pre-fill it
-      gstRatePct: variant?.gstRatePct ? variant.gstRatePct : next[idx].gstRatePct,
+      // If variant has gstRatePct, pre-fill it as whole number
+      gstRatePct: variant?.gstRatePct ? toWholeNumberString(variant.gstRatePct) : next[idx].gstRatePct,
     };
     setLines(next);
   };
 
   const handleLineFieldChange = (idx: number, field: keyof LineFormState, val: any) => {
+    if (
+      (field === 'quantity' || field === 'enteredUnitPrice' || field === 'discountPct') &&
+      typeof val === 'string' &&
+      !isWholeNumberInput(val)
+    ) {
+      return;
+    }
     const next = [...lines];
     next[idx] = { ...next[idx], [field]: val };
     setLines(next);
@@ -463,8 +470,9 @@ export const CreatePurchasePage: React.FC = () => {
                         <Input
                           label="Unit Price (₹) *"
                           type="number"
-                          step="0.01"
-                          placeholder="0.00"
+                          step="1"
+                          min="0"
+                          placeholder="0"
                           value={line.enteredUnitPrice}
                           onChange={(e) =>
                             handleLineFieldChange(idx, 'enteredUnitPrice', e.target.value)
@@ -478,7 +486,9 @@ export const CreatePurchasePage: React.FC = () => {
                         <Input
                           label="Disc %"
                           type="number"
-                          step="0.01"
+                          step="1"
+                          min="0"
+                          max="100"
                           placeholder="0"
                           value={line.discountPct}
                           onChange={(e) =>
@@ -528,10 +538,10 @@ export const CreatePurchasePage: React.FC = () => {
 
                       <div className="flex items-center gap-4 text-slate-700">
                         <span>
-                          Gross Unit: <strong>₹{calc.grossUnitCost}</strong>
+                          Gross Unit: <strong>{formatInr(calc.grossUnitCost)}</strong>
                         </span>
                         <span>
-                          Line Total: <strong className="text-slate-900 text-sm">₹{calc.lineTotal}</strong>
+                          Line Total: <strong className="text-slate-900 text-sm">{formatInr(calc.lineTotal)}</strong>
                         </span>
                       </div>
                     </div>
@@ -690,11 +700,11 @@ export const CreatePurchasePage: React.FC = () => {
                           </td>
                           <td className="py-2.5 px-3 text-right font-bold">{l.quantity} pcs</td>
                           <td className="py-2.5 px-3 font-medium">{l.priceBasis}</td>
-                          <td className="py-2.5 px-3 text-right font-mono">₹{l.enteredUnitPrice}</td>
-                          <td className="py-2.5 px-3 text-right">{l.discountPct}%</td>
-                          <td className="py-2.5 px-3 text-right">{l.gstRatePct ? `${l.gstRatePct}%` : '—'}</td>
+                          <td className="py-2.5 px-3 text-right font-mono">{formatInr(l.enteredUnitPrice)}</td>
+                          <td className="py-2.5 px-3 text-right">{formatPercent(l.discountPct || '0')}</td>
+                          <td className="py-2.5 px-3 text-right">{l.gstRatePct ? formatPercent(l.gstRatePct) : '—'}</td>
                           <td className="py-2.5 px-3 text-right font-bold text-slate-900">
-                            ₹{calc.lineTotal}
+                            {formatInr(calc.lineTotal)}
                           </td>
                         </tr>
                       );

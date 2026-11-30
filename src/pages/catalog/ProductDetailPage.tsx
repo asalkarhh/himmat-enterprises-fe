@@ -29,6 +29,7 @@ import { TableSkeleton } from '../../components/ui/LoadingSkeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { MoneyDisplay } from '../../components/ui/MoneyDisplay';
 import { QuantityDisplay } from '../../components/ui/QuantityDisplay';
+import { formatPercent, isWholeNumberInput, toWholeNumberString } from '../../utils/formatters';
 import {
   ProductVariantDto,
   CreateProductVariantRequest,
@@ -189,11 +190,11 @@ export const ProductDetailPage: React.FC = () => {
     setEditSku(v.sku);
     setEditSizeLabel(v.sizeLabel);
     setEditPricingMethod(v.pricingMethod);
-    setEditMrpInclTax(v.mrpInclTax || '');
-    setEditFixedPriceInclTax(v.fixedPriceInclTax || '');
-    setEditPurchaseCostExclTax(v.purchaseCostExclTax || '');
-    setEditProfitPct(v.profitPct || '');
-    setEditGstRatePct(v.gstRatePct || '');
+    setEditMrpInclTax(toWholeNumberString(v.mrpInclTax));
+    setEditFixedPriceInclTax(toWholeNumberString(v.fixedPriceInclTax));
+    setEditPurchaseCostExclTax(toWholeNumberString(v.purchaseCostExclTax));
+    setEditProfitPct(toWholeNumberString(v.profitPct));
+    setEditGstRatePct(toWholeNumberString(v.gstRatePct));
     setEditHsnCode(v.hsnCode || '');
     setEditLowStockThreshold(v.lowStockThreshold.toString());
     setEditIsActive(v.isActive);
@@ -561,7 +562,7 @@ export const ProductDetailPage: React.FC = () => {
                               <MoneyDisplay amount={variant.purchaseCostExclTax || '0'} />
                             </div>
                             <div className="text-[11px] text-slate-500">
-                              +{variant.profitPct || '0'}% margin
+                              +{formatPercent(variant.profitPct, '0%')} margin
                             </div>
                           </div>
                         )}
@@ -583,7 +584,7 @@ export const ProductDetailPage: React.FC = () => {
                           <div>
                             <span className="text-slate-400">GST: </span>
                             <span className="font-medium text-slate-700">
-                              {variant.gstRatePct ? `${variant.gstRatePct}%` : 'Unknown'}
+                              {variant.gstRatePct ? formatPercent(variant.gstRatePct) : 'Unknown'}
                             </span>
                           </div>
                           {variant.hsnCode && (
@@ -715,11 +716,13 @@ export const ProductDetailPage: React.FC = () => {
                 </label>
                 <Input
                   type="number"
-                  step="0.01"
+                  step="1"
                   min="0"
                   value={createMrpInclTax}
-                  onChange={(e) => setCreateMrpInclTax(e.target.value)}
-                  placeholder="e.g. 450.00"
+                  onChange={(e) => {
+                    if (isWholeNumberInput(e.target.value)) setCreateMrpInclTax(e.target.value);
+                  }}
+                  placeholder="e.g. 450"
                   required
                 />
               </div>
@@ -738,11 +741,13 @@ export const ProductDetailPage: React.FC = () => {
                   </label>
                   <Input
                     type="number"
-                    step="0.01"
+                    step="1"
                     min="0"
                     value={createPurchaseCostExclTax}
-                    onChange={(e) => setCreatePurchaseCostExclTax(e.target.value)}
-                    placeholder="e.g. 280.00"
+                    onChange={(e) => {
+                      if (isWholeNumberInput(e.target.value)) setCreatePurchaseCostExclTax(e.target.value);
+                    }}
+                    placeholder="e.g. 280"
                     required
                   />
                 </div>
@@ -753,11 +758,13 @@ export const ProductDetailPage: React.FC = () => {
                   </label>
                   <Input
                     type="number"
-                    step="0.01"
+                    step="1"
                     min="0"
                     value={createProfitPct}
-                    onChange={(e) => setCreateProfitPct(e.target.value)}
-                    placeholder="e.g. 15.00"
+                    onChange={(e) => {
+                      if (isWholeNumberInput(e.target.value)) setCreateProfitPct(e.target.value);
+                    }}
+                    placeholder="e.g. 15"
                     required
                   />
                 </div>
@@ -776,11 +783,13 @@ export const ProductDetailPage: React.FC = () => {
                 </label>
                 <Input
                   type="number"
-                  step="0.01"
+                  step="1"
                   min="0"
                   value={createFixedPriceInclTax}
-                  onChange={(e) => setCreateFixedPriceInclTax(e.target.value)}
-                  placeholder="e.g. 320.00"
+                  onChange={(e) => {
+                    if (isWholeNumberInput(e.target.value)) setCreateFixedPriceInclTax(e.target.value);
+                  }}
+                  placeholder="e.g. 320"
                   required
                 />
               </div>
@@ -798,11 +807,13 @@ export const ProductDetailPage: React.FC = () => {
               </label>
               <Input
                 type="number"
-                step="0.01"
+                step="1"
                 min="0"
                 value={createGstRatePct}
-                onChange={(e) => setCreateGstRatePct(e.target.value)}
-                placeholder="e.g. 18.00"
+                onChange={(e) => {
+                  if (isWholeNumberInput(e.target.value)) setCreateGstRatePct(e.target.value);
+                }}
+                placeholder="e.g. 18"
                 required={createPricingMethod === 'COST_PLUS'}
               />
             </div>
@@ -919,10 +930,12 @@ export const ProductDetailPage: React.FC = () => {
                 </label>
                 <Input
                   type="number"
-                  step="0.01"
+                  step="1"
                   min="0"
                   value={editMrpInclTax}
-                  onChange={(e) => setEditMrpInclTax(e.target.value)}
+                  onChange={(e) => {
+                    if (isWholeNumberInput(e.target.value)) setEditMrpInclTax(e.target.value);
+                  }}
                   required
                 />
               </div>
@@ -941,10 +954,12 @@ export const ProductDetailPage: React.FC = () => {
                   </label>
                   <Input
                     type="number"
-                    step="0.01"
+                    step="1"
                     min="0"
                     value={editPurchaseCostExclTax}
-                    onChange={(e) => setEditPurchaseCostExclTax(e.target.value)}
+                    onChange={(e) => {
+                      if (isWholeNumberInput(e.target.value)) setEditPurchaseCostExclTax(e.target.value);
+                    }}
                     required
                   />
                 </div>
@@ -955,10 +970,12 @@ export const ProductDetailPage: React.FC = () => {
                   </label>
                   <Input
                     type="number"
-                    step="0.01"
+                    step="1"
                     min="0"
                     value={editProfitPct}
-                    onChange={(e) => setEditProfitPct(e.target.value)}
+                    onChange={(e) => {
+                      if (isWholeNumberInput(e.target.value)) setEditProfitPct(e.target.value);
+                    }}
                     required
                   />
                 </div>
@@ -977,10 +994,12 @@ export const ProductDetailPage: React.FC = () => {
                 </label>
                 <Input
                   type="number"
-                  step="0.01"
+                  step="1"
                   min="0"
                   value={editFixedPriceInclTax}
-                  onChange={(e) => setEditFixedPriceInclTax(e.target.value)}
+                  onChange={(e) => {
+                    if (isWholeNumberInput(e.target.value)) setEditFixedPriceInclTax(e.target.value);
+                  }}
                   required
                 />
               </div>
@@ -998,10 +1017,12 @@ export const ProductDetailPage: React.FC = () => {
               </label>
               <Input
                 type="number"
-                step="0.01"
+                step="1"
                 min="0"
                 value={editGstRatePct}
-                onChange={(e) => setEditGstRatePct(e.target.value)}
+                onChange={(e) => {
+                  if (isWholeNumberInput(e.target.value)) setEditGstRatePct(e.target.value);
+                }}
                 required={editPricingMethod === 'COST_PLUS'}
               />
             </div>

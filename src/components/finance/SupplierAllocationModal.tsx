@@ -10,7 +10,7 @@ import { supplierFinanceApi, purchaseApi } from '../../api/purchase.api';
 import { queryKeys } from '../../api/queryKeys';
 import { useToast } from '../../hooks/useToast';
 import { SupplierDto } from '../../types/party.types';
-import { formatInr, formatBusinessDate } from '../../utils/formatters';
+import { formatInr, formatBusinessDate, isWholeNumberInput, toWholeNumberString } from '../../utils/formatters';
 import { generateIdempotencyKey, parseApiError } from '../../api/apiHelpers';
 
 export interface SupplierAllocationModalProps {
@@ -74,7 +74,7 @@ export const SupplierAllocationModal: React.FC<SupplierAllocationModalProps> = (
 
   // Handle single line allocation change
   const handleAllocationChange = (purchaseId: string, val: string) => {
-    if (val === '' || /^\d*(\.\d{0,2})?$/.test(val)) {
+    if (isWholeNumberInput(val)) {
       setAllocations((prev) => ({ ...prev, [purchaseId]: val }));
     }
   };
@@ -93,7 +93,7 @@ export const SupplierAllocationModal: React.FC<SupplierAllocationModalProps> = (
     const maxCanAllocate = Decimal.max(0, Decimal.min(outDec, availableCredit.minus(otherAllocated)));
     setAllocations((prev) => ({
       ...prev,
-      [purchaseId]: maxCanAllocate.toFixed(2),
+      [purchaseId]: toWholeNumberString(maxCanAllocate.toFixed(), '0'),
     }));
   };
 
@@ -108,7 +108,7 @@ export const SupplierAllocationModal: React.FC<SupplierAllocationModalProps> = (
       const outDec = new Decimal(purchase.outstandingBalance);
       const toAllocate = Decimal.min(outDec, creditRemaining);
       if (toAllocate.greaterThan(0)) {
-        newAllocations[purchase.id] = toAllocate.toFixed(2);
+        newAllocations[purchase.id] = toWholeNumberString(toAllocate.toFixed(), '0');
         creditRemaining = creditRemaining.minus(toAllocate);
       }
     }
@@ -323,7 +323,7 @@ export const SupplierAllocationModal: React.FC<SupplierAllocationModalProps> = (
                               <Input
                                 value={currentVal}
                                 onChange={(e) => handleAllocationChange(p.id, e.target.value)}
-                                placeholder="0.00"
+                                placeholder="0"
                                 className="w-28 text-right font-mono text-xs py-1"
                               />
                               <Button

@@ -1,5 +1,5 @@
-import React from 'react';
-import { TableRow, TableCell } from './Table';
+import React, { useContext } from 'react';
+import { TableRow, TableCell, TableContext } from './Table';
 
 export interface LoadingSkeletonProps {
   className?: string;
@@ -25,7 +25,9 @@ export interface TableSkeletonProps {
 }
 
 export const TableSkeleton: React.FC<TableSkeletonProps> = ({ columns, rows = 5 }) => {
-  return (
+  const isInTable = useContext(TableContext);
+
+  const rowsContent = (
     <>
       {Array.from({ length: rows }).map((_, rIdx) => (
         <TableRow key={`skeleton-row-${rIdx}`} className="animate-pulse">
@@ -41,5 +43,19 @@ export const TableSkeleton: React.FC<TableSkeletonProps> = ({ columns, rows = 5 
         </TableRow>
       ))}
     </>
+  );
+
+  if (isInTable) {
+    return rowsContent;
+  }
+
+  return (
+    <div className="relative w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <table className="w-full caption-bottom text-sm text-left border-collapse">
+        <tbody className="divide-y divide-slate-200 bg-white">
+          {rowsContent}
+        </tbody>
+      </table>
+    </div>
   );
 };

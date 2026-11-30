@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import {
   Trash2,
   AlertTriangle,
@@ -24,7 +24,7 @@ import {
   InvoiceRevisionLineRequest,
   InvoiceRevisionPreviewResponseDto,
 } from '../../types/billing.types';
-import { formatInr } from '../../utils/formatters';
+import { formatInr, isWholeNumberInput, toWholeNumberString } from '../../utils/formatters';
 import { generateIdempotencyKey, parseApiError } from '../../api/apiHelpers';
 
 export interface InvoiceRevisionModalProps {
@@ -65,10 +65,22 @@ export const InvoiceRevisionModal: React.FC<InvoiceRevisionModalProps> = ({
   const [lines, setLines] = useState<EditableRevisionLine[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
+  const initializedOpenForInvoiceRef = useRef<string | null>(null);
 
-  // Initialize lines from invoice active lines
+  // Initialize lines only when modal opens (prevent background invoice refetches from wiping user edits)
   useEffect(() => {
+    if (!isOpen) {
+      initializedOpenForInvoiceRef.current = null;
+      return;
+    }
+
     if (invoice && invoice.lines) {
+      const invoiceKey = String(invoice.id);
+      if (initializedOpenForInvoiceRef.current === invoiceKey) {
+        return;
+      }
+      initializedOpenForInvoiceRef.current = invoiceKey;
+
       const initial = invoice.lines
         .filter((l) => l.isActiveInCurrentRevision !== false)
         .map((l, idx) => ({
@@ -82,9 +94,9 @@ export const InvoiceRevisionModal: React.FC<InvoiceRevisionModalProps> = ({
           returnedQuantity: l.returnedQuantity || 0,
           newQuantity: String(l.quantity),
           unitNetPrice: l.unitNetPrice,
-          unitPriceOverride: l.isPriceOverridden ? l.unitNetPrice : '',
+          unitPriceOverride: l.isPriceOverridden ? toWholeNumberString(l.unitNetPrice) : '',
           overrideReason: l.overrideReason || '',
-          discountPct: l.discountPct || '',
+          discountPct: l.discountPct ? toWholeNumberString(l.discountPct) : '',
           isExisting: true,
         }));
       setLines(initial);
@@ -126,7 +138,6 @@ export const InvoiceRevisionModal: React.FC<InvoiceRevisionModalProps> = ({
   } = useQuery<InvoiceRevisionPreviewResponseDto>({
     queryKey: queryKeys.invoiceRevisions.preview(invoice.id, {
       expectedVersion: invoice.version,
-      reason,
       lines: debouncedPayload,
     }),
     queryFn: ({ signal }) =>
@@ -134,12 +145,13 @@ export const InvoiceRevisionModal: React.FC<InvoiceRevisionModalProps> = ({
         invoice.id,
         {
           expectedVersion: Number(invoice.version),
-          reason: reason.trim() || 'Preview inspection',
+          reason: 'Preview inspection',
           lines: debouncedPayload,
         },
         signal
       ),
     enabled: isOpen && !!invoice.id && debouncedPayload.length > 0,
+    placeholderData: keepPreviousData,
     staleTime: 5000,
   });
 
@@ -169,7 +181,7 @@ export const InvoiceRevisionModal: React.FC<InvoiceRevisionModalProps> = ({
   };
 
   const handlePriceOverrideChange = (index: number, val: string) => {
-    if (val === '' || /^\d*(\.\d{0,2})?$/.test(val)) {
+    if (isWholeNumberInput(val)) {
       const next = [...lines];
       next[index] = { ...next[index], unitPriceOverride: val };
       setLines(next);
@@ -183,8 +195,8 @@ export const InvoiceRevisionModal: React.FC<InvoiceRevisionModalProps> = ({
   };
 
   const handleDiscountChange = (index: number, val: string) => {
-    if (val === '' || /^\d*(\.\d{0,4})?$/.test(val)) {
-      const num = parseFloat(val);
+    if (isWholeNumberInput(val)) {
+      const num = parseInt(val, 10);
       if (isNaN(num) || (num >= 0 && num <= 100)) {
         const next = [...lines];
         next[index] = { ...next[index], discountPct: val };

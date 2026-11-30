@@ -5,7 +5,7 @@ import Decimal from 'decimal.js';
  *
  * Rules:
  * 1. Handles null or undefined gracefully as "Not available" / "Unknown" (never ₹0).
- * 2. Formats numbers using the Indian numbering system (e.g. ₹1,23,456.78).
+ * 2. Formats numbers as whole integers using the Indian numbering system (e.g. ₹1,23,457).
  * 3. Does not use floating point Math calculations that lose IEEE-754 precision.
  */
 export function formatInr(
@@ -23,10 +23,8 @@ export function formatInr(
     }
 
     const isNegative = d.isNegative();
-    const absD = d.abs();
-    // Format to 2 fixed decimal places
-    const fixedStr = absD.toFixed(2);
-    const [intPart, decPart] = fixedStr.split('.');
+    const roundedAbs = d.abs().toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+    const intPart = roundedAbs.toFixed(0);
 
     // Format integer part using Indian grouping
     let formattedInt = '';
@@ -39,11 +37,63 @@ export function formatInr(
       formattedInt = `${withCommas},${lastThree}`;
     }
 
-    const sign = isNegative ? '-' : '';
-    return `${sign}₹${formattedInt}.${decPart}`;
+    const sign = isNegative && intPart !== '0' ? '-' : '';
+    return `${sign}₹${formattedInt}`;
   } catch {
     return fallback;
   }
+}
+
+/**
+ * Format percentage as a whole integer (e.g. "15.00" -> "15%").
+ */
+export function formatPercent(
+  pct: string | number | null | undefined,
+  fallback = '0%'
+): string {
+  if (pct === null || pct === undefined || pct === '') {
+    return fallback;
+  }
+
+  try {
+    const d = new Decimal(pct);
+    if (d.isNaN()) {
+      return fallback;
+    }
+    return `${d.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0)}%`;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Convert a numeric or decimal string (e.g. "450.00") into a whole-number string (e.g. "450")
+ * for pre-filling whole-number form inputs.
+ */
+export function toWholeNumberString(
+  value: string | number | null | undefined,
+  fallback = ''
+): string {
+  if (value === null || value === undefined || value === '') {
+    return fallback;
+  }
+
+  try {
+    const d = new Decimal(value);
+    if (d.isNaN()) {
+      return fallback;
+    }
+    return d.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0);
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Validate that a controlled input string contains only non-negative whole digits (or is empty).
+ */
+export function isWholeNumberInput(value: string): boolean {
+  return /^\d*$/.test(value);
 }
 
 /**

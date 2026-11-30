@@ -4,7 +4,7 @@ import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { PaymentComponentDto, PaymentMethod } from '../../types/purchase.types';
-import { formatInr } from '../../utils/formatters';
+import { formatInr, isWholeNumberInput } from '../../utils/formatters';
 import Decimal from 'decimal.js';
 
 export interface PaymentComponentsInputProps {
@@ -56,8 +56,8 @@ export const PaymentComponentsInput: React.FC<PaymentComponentsInputProps> = ({
   };
 
   const handleChangeAmount = (index: number, val: string) => {
-    // Decimal amount validation: numbers and at most 1 decimal point with 2 decimals
-    if (val === '' || /^\d*(\.\d{0,2})?$/.test(val)) {
+    // Whole number amount validation
+    if (isWholeNumberInput(val)) {
       const next = [...components];
       next[index] = { ...next[index], amount: val };
       onChange(next);

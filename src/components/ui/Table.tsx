@@ -6,8 +6,10 @@ export interface TableProps extends HTMLAttributes<HTMLTableElement> {
   ariaLabel?: string;
 }
 
+export const TableContext = React.createContext<boolean>(false);
+
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className, wrapperClassName, ariaLabel = 'Data table', ...props }, ref) => (
+  ({ className, wrapperClassName, ariaLabel = 'Data table', children, ...props }, ref) => (
     <div
       tabIndex={0}
       role="region"
@@ -21,7 +23,11 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
         ref={ref}
         className={cn('w-full caption-bottom text-sm text-left border-collapse', className)}
         {...props}
-      />
+      >
+        <TableContext.Provider value={true}>
+          {children}
+        </TableContext.Provider>
+      </table>
     </div>
   )
 );

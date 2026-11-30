@@ -465,16 +465,16 @@ describe('FE08 Operational Expenses & Business Reports', () => {
       });
 
       // Verify KPI values rendered
-      expect(screen.getByText('₹2,50,000.00')).toBeInTheDocument(); // knownNetRevenue
-      expect(screen.getByText('₹1,75,000.00')).toBeInTheDocument(); // knownCogs
-      expect(screen.getByText('₹75,000.00')).toBeInTheDocument(); // knownGrossProfit
-      expect(screen.getByText('₹50,000.00')).toBeInTheDocument(); // estimatedNetProfit
-      expect(screen.getByText('₹25,000.00')).toBeInTheDocument(); // totalOperatingExpenses
-      expect(screen.getByText('96.71% Documented')).toBeInTheDocument(); // costCoveragePct
+      expect(screen.getByText('₹2,50,000')).toBeInTheDocument(); // knownNetRevenue
+      expect(screen.getByText('₹1,75,000')).toBeInTheDocument(); // knownCogs
+      expect(screen.getByText('₹75,000')).toBeInTheDocument(); // knownGrossProfit
+      expect(screen.getByText('₹50,000')).toBeInTheDocument(); // estimatedNetProfit
+      expect(screen.getByText('₹25,000')).toBeInTheDocument(); // totalOperatingExpenses
+      expect(screen.getByText('97% Documented')).toBeInTheDocument(); // costCoveragePct
 
       // Verify Missing Inward / Excluded Sales Alert
       expect(screen.getByText('Excluded Sales (Unrecorded Inward Cost)')).toBeInTheDocument();
-      expect(screen.getAllByText('₹8,500.00')).toHaveLength(2); // salesValueExcludedUnknownCost alert + table item
+      expect(screen.getAllByText('₹8,500')).toHaveLength(2); // salesValueExcludedUnknownCost alert + table item
 
       // Verify Table Breakdown Items and Badges
       expect(screen.getByText('AP-PREM-10L')).toBeInTheDocument();

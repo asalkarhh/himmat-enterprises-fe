@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import {
   RotateCcw,
   ArrowRight,
@@ -66,10 +66,22 @@ export const CustomerReturnModal: React.FC<CustomerReturnModalProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [valuationPolicyRequired, setValuationPolicyRequired] = useState(false);
   const [completedReturn, setCompletedReturn] = useState<CustomerReturnResponseDto | null>(null);
+  const initializedOpenForInvoiceRef = useRef<string | null>(null);
 
-  // Initialize returnable lines
+  // Initialize returnable lines only when modal opens (do not wipe completedReturn or user edits when invoice refetches)
   useEffect(() => {
+    if (!isOpen) {
+      initializedOpenForInvoiceRef.current = null;
+      return;
+    }
+
     if (invoice && invoice.lines) {
+      const invoiceKey = String(invoice.id);
+      if (initializedOpenForInvoiceRef.current === invoiceKey) {
+        return;
+      }
+      initializedOpenForInvoiceRef.current = invoiceKey;
+
       const returnable = invoice.lines
         .filter((l) => l.isActiveInCurrentRevision !== false)
         .map((l) => {
@@ -133,7 +145,6 @@ export const CustomerReturnModal: React.FC<CustomerReturnModalProps> = ({
     queryKey: queryKeys.customerReturns.preview(invoice.id, {
       expectedInvoiceVersion: invoice.version,
       returnDate,
-      reason,
       valuationPolicy,
       lines: debouncedLines,
     }),
@@ -143,13 +154,14 @@ export const CustomerReturnModal: React.FC<CustomerReturnModalProps> = ({
         {
           expectedInvoiceVersion: Number(invoice.version),
           returnDate,
-          reason: reason.trim() || 'Inspection preview',
+          reason: 'Inspection preview',
           valuationPolicy: hasPriceRevisions ? valuationPolicy : undefined,
           lines: debouncedLines,
         },
         signal
       ),
     enabled: isOpen && !completedReturn && !!invoice.id && debouncedLines.length > 0,
+    placeholderData: keepPreviousData,
     staleTime: 5000,
   });
 

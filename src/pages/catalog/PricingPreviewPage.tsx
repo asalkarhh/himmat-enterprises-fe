@@ -24,6 +24,7 @@ import { Card } from '../../components/ui/Card';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { MoneyDisplay } from '../../components/ui/MoneyDisplay';
 import { QuantityDisplay } from '../../components/ui/QuantityDisplay';
+import { formatInr, formatPercent, isWholeNumberInput } from '../../utils/formatters';
 import {
   PricingPreviewLineRequest,
   PricingPreviewResponse,
@@ -93,6 +94,9 @@ export const PricingPreviewPage: React.FC = () => {
   };
 
   const handleUpdateLine = (index: number, field: keyof BuilderLine, value: string) => {
+    if ((field === 'quantity' || field === 'unitPriceOverride' || field === 'discountPct') && !isWholeNumberInput(value)) {
+      return;
+    }
     const next = [...lines];
     next[index] = { ...next[index], [field]: value };
     setLines(next);
@@ -294,7 +298,7 @@ export const PricingPreviewPage: React.FC = () => {
                         </label>
                         <Input
                           type="number"
-                          step="0.01"
+                          step="1"
                           min="0"
                           value={line.unitPriceOverride}
                           onChange={(e) => handleUpdateLine(index, 'unitPriceOverride', e.target.value)}
@@ -309,7 +313,7 @@ export const PricingPreviewPage: React.FC = () => {
                         </label>
                         <Input
                           type="number"
-                          step="0.01"
+                          step="1"
                           min="0"
                           max="100"
                           value={line.discountPct}
@@ -346,21 +350,21 @@ export const PricingPreviewPage: React.FC = () => {
                         </span>
                         {selectedVariant.mrpInclTax && (
                           <span>
-                            MRP: <strong>₹{selectedVariant.mrpInclTax}</strong> (Incl. GST)
+                            MRP: <strong>{formatInr(selectedVariant.mrpInclTax)}</strong> (Incl. GST)
                           </span>
                         )}
                         {selectedVariant.fixedPriceInclTax && (
                           <span>
-                            Fixed Price: <strong>₹{selectedVariant.fixedPriceInclTax}</strong> (No discounts)
+                            Fixed Price: <strong>{formatInr(selectedVariant.fixedPriceInclTax)}</strong> (No discounts)
                           </span>
                         )}
                         {selectedVariant.purchaseCostExclTax && (
                           <span>
-                            Cost: <strong>₹{selectedVariant.purchaseCostExclTax}</strong> (+{selectedVariant.profitPct}% profit)
+                            Cost: <strong>{formatInr(selectedVariant.purchaseCostExclTax)}</strong> (+{formatPercent(selectedVariant.profitPct)} profit)
                           </span>
                         )}
                         <span>
-                          GST: <strong>{selectedVariant.gstRatePct ? `${selectedVariant.gstRatePct}%` : 'Unknown'}</strong>
+                          GST: <strong>{selectedVariant.gstRatePct ? formatPercent(selectedVariant.gstRatePct) : 'Unknown'}</strong>
                         </span>
                         <span>
                           Stock On Hand: <strong>{selectedVariant.quantityOnHand} pcs</strong>
@@ -516,7 +520,7 @@ export const PricingPreviewPage: React.FC = () => {
                       <TableCell align="left">
                         <div className="space-y-0.5">
                           <div className="text-xs font-semibold text-slate-800">
-                            {Number(line.discountPct) > 0 ? `${line.discountPct}%` : '0%'}
+                            {formatPercent(line.discountPct)}
                           </div>
                           <div>{renderDiscountSourceBadge(line.discountSource)}</div>
                         </div>
@@ -537,7 +541,7 @@ export const PricingPreviewPage: React.FC = () => {
                               Taxable: <MoneyDisplay amount={line.taxableAmount} />
                             </div>
                             <div className="text-slate-500 text-[11px]">
-                              GST ({line.gstRatePct}%): <MoneyDisplay amount={line.taxAmount} />
+                              GST ({formatPercent(line.gstRatePct)}): <MoneyDisplay amount={line.taxAmount} />
                             </div>
                           </div>
                         ) : (

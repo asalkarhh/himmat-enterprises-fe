@@ -371,9 +371,22 @@ export const CustomersPage: React.FC = () => {
       {/* Customer Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         {isLoading ? (
-          <div className="p-6">
-            <TableSkeleton columns={6} rows={8} />
-          </div>
+          <Table ariaLabel="Customers table">
+            <TableHeader>
+              <TableRow>
+                <TableHead align="left">Code</TableHead>
+                <TableHead align="left">Customer Name</TableHead>
+                <TableHead align="left">Type</TableHead>
+                <TableHead align="left">Contact</TableHead>
+                <TableHead align="left">City / Area</TableHead>
+                <TableHead align="center">Status</TableHead>
+                <TableHead align="right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableSkeleton columns={7} rows={8} />
+            </TableBody>
+          </Table>
         ) : isError ? (
           <div className="p-6">
             <ErrorMessage
