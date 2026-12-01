@@ -148,7 +148,9 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
 
           <div>
             <span className="text-xs text-slate-400 block font-semibold uppercase">Description</span>
-            <p className="text-sm font-medium text-slate-800 mt-0.5">{expense.description}</p>
+            <p className="text-sm font-medium text-slate-800 mt-0.5">
+              {expense.description || <span className="text-slate-400 italic">No description</span>}
+            </p>
           </div>
 
           {expense.notes && (

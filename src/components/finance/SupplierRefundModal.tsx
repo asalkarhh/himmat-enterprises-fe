@@ -149,7 +149,7 @@ export const SupplierRefundModal: React.FC<SupplierRefundModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Record Supplier Refund"
-      size="lg"
+      size="xl"
     >
       <form onSubmit={handleSubmit} className="space-y-6">
         {submitError && <ErrorMessage error={submitError} />}

@@ -145,12 +145,12 @@ export const Modal: React.FC<ModalProps> = ({
       <div
         ref={modalRef}
         className={cn(
-          'w-full bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all',
+          'w-full max-h-[90vh] flex flex-col bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all',
           sizeClasses[size]
         )}
       >
         {(title || showCloseButton) && (
-          <div className="flex items-start justify-between p-6 border-b border-slate-100">
+          <div className="flex items-start justify-between p-6 border-b border-slate-100 shrink-0">
             <div>
               {title && (
                 <h3 id={titleId} className="text-lg font-semibold text-slate-900 leading-tight">
@@ -176,10 +176,10 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
 
-        <div className="p-6">{children}</div>
+        <div className="p-6 overflow-y-auto flex-1">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-3 p-4 px-6 bg-slate-50 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-3 p-4 px-6 bg-slate-50 border-t border-slate-100 shrink-0">
             {footer}
           </div>
         )}

@@ -170,46 +170,75 @@ export const StockMovementsPage: React.FC = () => {
   const getMovementTypeBadge = (type: string) => {
     switch (type) {
       case 'MANUAL_ADJUSTMENT_IN':
+        return (
+          <span
+            title={type}
+            className="inline-block whitespace-nowrap font-medium text-[11px] text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded"
+          >
+            Manual Adj. (IN)
+          </span>
+        );
       case 'MANUAL_ADJUSTMENT_OUT':
         return (
-          <span className="font-mono text-xs font-semibold text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
-            {type}
+          <span
+            title={type}
+            className="inline-block whitespace-nowrap font-medium text-[11px] text-slate-800 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded"
+          >
+            Manual Adj. (OUT)
           </span>
         );
       case 'PURCHASE_RECEIPT':
         return (
-          <span className="font-mono text-xs font-semibold text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded">
-            PURCHASE_RECEIPT
+          <span
+            title={type}
+            className="inline-block whitespace-nowrap font-medium text-[11px] text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded"
+          >
+            Purchase Receipt
           </span>
         );
       case 'PURCHASE_RETURN':
         return (
-          <span className="font-mono text-xs font-semibold text-purple-800 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded">
-            PURCHASE_RETURN
+          <span
+            title={type}
+            className="inline-block whitespace-nowrap font-medium text-[11px] text-purple-800 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded"
+          >
+            Purchase Return
           </span>
         );
       case 'SALE':
         return (
-          <span className="font-mono text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">
-            SALE
+          <span
+            title={type}
+            className="inline-block whitespace-nowrap font-medium text-[11px] text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded"
+          >
+            Sale
           </span>
         );
       case 'CUSTOMER_RETURN':
         return (
-          <span className="font-mono text-xs font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
-            CUSTOMER_RETURN
+          <span
+            title={type}
+            className="inline-block whitespace-nowrap font-medium text-[11px] text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded"
+          >
+            Customer Return
           </span>
         );
       case 'REVERSAL':
         return (
-          <span className="font-mono text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
-            REVERSAL
+          <span
+            title={type}
+            className="inline-block whitespace-nowrap font-medium text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded"
+          >
+            Reversal
           </span>
         );
       default:
         // Readable fallback for unknown future movement types
         return (
-          <span className="font-mono text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
+          <span
+            title={type}
+            className="inline-block whitespace-nowrap font-medium text-[11px] text-slate-700 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded"
+          >
             {type}
           </span>
         );
@@ -376,75 +405,75 @@ export const StockMovementsPage: React.FC = () => {
           />
         ) : (
           <>
-            <Table>
+            <Table wrapperClassName="border-0 rounded-none shadow-none" ariaLabel="Stock movements table">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-44">Date & Time (IST)</TableHead>
-                  <TableHead className="w-60">Product / Variant</TableHead>
-                  <TableHead>Movement Type</TableHead>
-                  <TableHead>Direction</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
-                  <TableHead className="text-right">Balance Delta</TableHead>
-                  <TableHead>Source Reference</TableHead>
-                  <TableHead>Reason / Notes</TableHead>
+                  <TableHead className="px-3 whitespace-nowrap">Date &amp; Time (IST)</TableHead>
+                  <TableHead className="px-3">Product / Variant</TableHead>
+                  <TableHead className="px-3 whitespace-nowrap">Type</TableHead>
+                  <TableHead className="px-3 whitespace-nowrap">Dir</TableHead>
+                  <TableHead className="px-3 text-right whitespace-nowrap">Quantity</TableHead>
+                  <TableHead className="px-3 text-right whitespace-nowrap">Balance Delta</TableHead>
+                  <TableHead className="px-3 whitespace-nowrap">Source Ref</TableHead>
+                  <TableHead className="px-3 min-w-[180px]">Reason / Notes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {items.map((m) => (
                   <TableRow key={m.id} className="hover:bg-slate-50/60 text-xs">
                     {/* Timestamp in Asia/Kolkata */}
-                    <TableCell className="text-slate-600 font-medium whitespace-nowrap">
+                    <TableCell className="px-3 py-3 text-xs text-slate-600 font-medium whitespace-nowrap">
                       {formatDateTime(m.occurredAt)}
                     </TableCell>
 
                     {/* Product & Variant */}
-                    <TableCell>
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono font-semibold text-[11px] text-slate-900 bg-slate-100 px-1 py-0.5 rounded border border-slate-200">
-                            {m.sku}
-                          </span>
-                          {m.sizeLabel && (
-                            <span className="text-[11px] text-slate-500">{m.sizeLabel}</span>
-                          )}
-                        </div>
+                    <TableCell className="px-3 py-2.5 text-xs whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
                         <Link
                           to={`/inventory/variants/${m.variantId}`}
-                          className="font-medium text-teal-700 hover:text-teal-900 hover:underline block truncate max-w-xs"
+                          className="font-semibold text-teal-700 hover:text-teal-900 hover:underline whitespace-nowrap"
                           title={m.productName}
                         >
                           {m.productName}
                         </Link>
+                        <span className="font-mono font-semibold text-[11px] text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 whitespace-nowrap">
+                          {m.sku}
+                        </span>
+                        {m.sizeLabel && (
+                          <span className="text-[11px] text-slate-500 whitespace-nowrap">({m.sizeLabel})</span>
+                        )}
                       </div>
                     </TableCell>
 
                     {/* Movement Type */}
-                    <TableCell>{getMovementTypeBadge(m.movementType)}</TableCell>
+                    <TableCell className="px-3 py-3 text-xs whitespace-nowrap">
+                      {getMovementTypeBadge(m.movementType)}
+                    </TableCell>
 
                     {/* Direction */}
-                    <TableCell>
+                    <TableCell className="px-3 py-3 text-xs whitespace-nowrap">
                       <Badge variant={m.direction === 'IN' ? 'success' : 'warning'}>
                         {m.direction}
                       </Badge>
                     </TableCell>
 
                     {/* Quantity */}
-                    <TableCell className="text-right font-bold text-slate-900">
+                    <TableCell className="px-3 py-3 text-xs text-right font-bold text-slate-900 whitespace-nowrap">
                       {m.direction === 'IN' ? `+${m.quantity}` : `-${m.quantity}`} pcs
                     </TableCell>
 
                     {/* Before -> After */}
-                    <TableCell className="text-right whitespace-nowrap text-slate-600">
+                    <TableCell className="px-3 py-3 text-xs text-right whitespace-nowrap text-slate-600">
                       <span className="text-slate-400">{m.quantityBefore}</span>
                       <span className="mx-1 text-slate-400">→</span>
                       <span className="font-bold text-slate-900">{m.quantityAfter} pcs</span>
                     </TableCell>
 
                     {/* Source reference */}
-                    <TableCell className="text-slate-700 whitespace-nowrap">
+                    <TableCell className="px-3 py-3 text-xs text-slate-700">
                       {m.sourceEntityType ? (
-                        <span className="font-mono text-[11px] text-slate-600 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200">
-                          {m.sourceEntityType}
+                        <span className="inline-block font-mono text-[11px] text-slate-600 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200 whitespace-nowrap">
+                          {m.sourceEntityType.replace(/_/g, ' ')}
                           {m.businessEventId ? ` #${m.businessEventId}` : ''}
                         </span>
                       ) : (
@@ -453,7 +482,7 @@ export const StockMovementsPage: React.FC = () => {
                     </TableCell>
 
                     {/* Reason */}
-                    <TableCell className="text-slate-600 max-w-xs truncate" title={m.reason}>
+                    <TableCell className="px-3 py-3 text-xs text-slate-600 whitespace-normal break-words min-w-[180px]">
                       {m.reason || '—'}
                     </TableCell>
                   </TableRow>

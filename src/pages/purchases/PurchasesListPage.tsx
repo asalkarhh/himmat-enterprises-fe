@@ -200,9 +200,9 @@ export const PurchasesListPage: React.FC = () => {
 
       {/* FILTER TOOLBAR */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Search */}
-          <div className="lg:col-span-2">
+          <div className="sm:col-span-2 lg:col-span-2">
             <Input
               placeholder="Search PO # or vendor invoice..."
               value={search}
@@ -240,29 +240,31 @@ export const PurchasesListPage: React.FC = () => {
               className="py-2"
             />
           </div>
-
-          {/* Date boundaries */}
-          <div className="flex items-center gap-2">
-            <Input
-              type="date"
-              placeholder="Start Date"
-              value={startDate}
-              onChange={handleStartDateChange}
-              className="py-2 text-xs"
-            />
-            <Input
-              type="date"
-              placeholder="End Date"
-              value={endDate}
-              onChange={handleEndDateChange}
-              className="py-2 text-xs"
-            />
-          </div>
         </div>
 
-        {/* Action row */}
-        <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-          <div>
+        {/* Date boundaries & Action row */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="text-slate-500 font-medium">From:</span>
+              <Input
+                aria-label="Purchase Date From"
+                type="date"
+                value={startDate}
+                onChange={handleStartDateChange}
+                className="py-1.5 text-xs w-36"
+              />
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-slate-500 font-medium">To:</span>
+              <Input
+                aria-label="Purchase Date To"
+                type="date"
+                value={endDate}
+                onChange={handleEndDateChange}
+                className="py-1.5 text-xs w-36"
+              />
+            </div>
             {hasActiveFilters && (
               <Button
                 variant="ghost"
@@ -275,7 +277,7 @@ export const PurchasesListPage: React.FC = () => {
               </Button>
             )}
           </div>
-          <div className="flex items-center gap-2 text-slate-500">
+          <div className="flex items-center gap-2 text-slate-500 ml-auto">
             {isFetching && (
               <span className="flex items-center gap-1 text-teal-600">
                 <RefreshCw className="w-3 h-3 animate-spin" />

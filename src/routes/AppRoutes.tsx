@@ -58,6 +58,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/settings" element={<Navigate to="/settings/shop" replace />} />
           <Route path="/settings/shop" element={<ShopSettingsPage />} />
 
           {/* FE02 Catalog & Pricing routes */}
@@ -77,6 +78,7 @@ export const AppRoutes: React.FC = () => {
 
           {/* FE04 Inventory & Movements routes */}
           <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/inventory/variants" element={<Navigate to="/inventory" replace />} />
           <Route path="/inventory/variants/:variantId" element={<VariantStockDetailPage />} />
           <Route path="/inventory/movements" element={<StockMovementsPage />} />
 
@@ -88,6 +90,7 @@ export const AppRoutes: React.FC = () => {
           {/* FE06 Sales Billing & Customer Dues routes */}
           <Route path="/billing" element={<InvoicesListPage />} />
           <Route path="/billing/new" element={<CreateInvoicePage />} />
+          <Route path="/billing/invoices" element={<Navigate to="/billing" replace />} />
           <Route path="/billing/invoices/:id" element={<InvoiceDetailPage />} />
           <Route path="/invoices" element={<Navigate to="/billing" replace />} />
           <Route path="/invoices/new" element={<Navigate to="/billing/new" replace />} />

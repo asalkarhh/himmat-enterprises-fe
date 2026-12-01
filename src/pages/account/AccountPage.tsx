@@ -36,8 +36,8 @@ export const AccountPage: React.FC = () => {
       return;
     }
 
-    if (newPassword.length < 12) {
-      setError('New password must be at least 12 characters long.');
+    if (newPassword.length < 8) {
+      setError('New password must be at least 8 characters long.');
       return;
     }
 
@@ -146,7 +146,7 @@ export const AccountPage: React.FC = () => {
           <div>
             <CardTitle>Change Password</CardTitle>
             <p className="text-xs text-slate-500">
-              Must be at least 12 characters. Changing password will invalidate existing tokens.
+              Must be at least 8 characters long. Changing password will invalidate existing tokens.
             </p>
           </div>
         </CardHeader>
@@ -170,7 +170,7 @@ export const AccountPage: React.FC = () => {
             <PasswordInput
               label="New Password"
               required
-              helperText="Minimum 12 characters"
+              helperText="Minimum 8 characters"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Enter new strong password"

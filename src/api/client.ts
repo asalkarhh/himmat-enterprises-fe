@@ -52,9 +52,10 @@ apiClient.interceptors.response.use(
 
     // 401 Unauthorized handling: expire session once without redirect/toast loops
     if (status === 401) {
-      authStore.notifyUnauthorized();
+      const expiredMsg = message || 'Session expired or invalid credentials. Please sign in again.';
+      authStore.notifyUnauthorized(expiredMsg);
       return Promise.reject(
-        new ApiError(message || 'Session expired or invalid credentials.', 401, code, fields, currentVersion, requestId)
+        new ApiError(expiredMsg, 401, code, fields, currentVersion, requestId)
       );
     }
 

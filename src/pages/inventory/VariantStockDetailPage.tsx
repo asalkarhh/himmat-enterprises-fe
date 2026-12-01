@@ -51,6 +51,14 @@ export const VariantStockDetailPage: React.FC = () => {
     enabled: !!variantId,
   });
 
+  const handleGoBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/inventory');
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="p-8 text-center text-slate-500">
@@ -66,10 +74,10 @@ export const VariantStockDetailPage: React.FC = () => {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => navigate('/inventory')}
+          onClick={handleGoBack}
           leftIcon={<ArrowLeft className="w-4 h-4" />}
         >
-          Back to Inventory
+          Back
         </Button>
         <ErrorMessage
           error={
@@ -90,7 +98,15 @@ export const VariantStockDetailPage: React.FC = () => {
         title={`${item.sku} — ${item.productName}`}
         subtitle={`Size: ${item.sizeLabel} • Brand: ${item.brandName || '—'} • Category: ${item.categoryName}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="md"
+              onClick={handleGoBack}
+              leftIcon={<ArrowLeft className="w-4 h-4" />}
+            >
+              Back
+            </Button>
             <Button
               variant="outline"
               size="md"

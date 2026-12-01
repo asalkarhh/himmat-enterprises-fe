@@ -8,6 +8,7 @@
  */
 
 let inMemoryAccessToken: string | null = null;
+let lastUnauthorizedReason: string | null = null;
 type AuthEventListener = () => void;
 const unauthorizedListeners = new Set<AuthEventListener>();
 
@@ -16,6 +17,9 @@ export const authStore = {
 
   setToken: (token: string | null): void => {
     inMemoryAccessToken = token;
+    if (token) {
+      lastUnauthorizedReason = null;
+    }
   },
 
   clearToken: (): void => {
@@ -23,6 +27,12 @@ export const authStore = {
   },
 
   hasToken: (): boolean => !!inMemoryAccessToken,
+
+  consumeUnauthorizedReason: (): string | null => {
+    const reason = lastUnauthorizedReason;
+    lastUnauthorizedReason = null;
+    return reason;
+  },
 
   /**
    * Subscribe to 401 unauthorized session expiration events.
@@ -35,8 +45,11 @@ export const authStore = {
     };
   },
 
-  notifyUnauthorized: (): void => {
+  notifyUnauthorized: (reason?: string): void => {
     inMemoryAccessToken = null;
+    if (reason) {
+      lastUnauthorizedReason = reason;
+    }
     unauthorizedListeners.forEach((listener) => {
       try {
         listener();

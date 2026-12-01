@@ -72,8 +72,12 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
     },
     onError: (err) => {
       const parsed = parseApiError(err);
-      setFormError(parsed.message || 'Failed to record operational expense.');
-      toastError(parsed.message || 'Failed to record expense.');
+      const msg =
+        parsed.fields && parsed.fields.length > 0
+          ? parsed.fields.map((f) => f.message).join(' • ')
+          : parsed.message || 'Failed to record operational expense.';
+      setFormError(msg);
+      toastError(msg);
     },
   });
 
@@ -81,8 +85,8 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
     e.preventDefault();
     setFormError(null);
 
-    if (!description.trim()) {
-      setFormError('Please enter a description for this expense.');
+    if (category === 'OTHER' && !description.trim()) {
+      setFormError('Description is required when Expense Category is Other.');
       return;
     }
 
@@ -117,7 +121,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
     createMutation.mutate({
       expenseDate: expenseDate || null,
       category,
-      description: description.trim(),
+      description: description.trim() || null,
       amount: calculatedTotal.toFixed(2),
       components: validComponents,
       externalReference: externalReference.trim() || null,
@@ -134,7 +138,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
         }
       }}
       title="Record Operational Expense"
-      size="lg"
+      size="xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {formError && <ErrorMessage error={formError} />}
@@ -170,24 +174,33 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
         {/* Description */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-            Description <span className="text-red-500">*</span>
+            Description{' '}
+            {category === 'OTHER' ? (
+              <span className="text-red-500">*</span>
+            ) : (
+              <span className="text-slate-400 font-normal">(Optional)</span>
+            )}
           </label>
           <Input
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. October shop electricity bill / godown transport charges"
-            required
+            placeholder={
+              category === 'OTHER'
+                ? 'Please describe this expense (required for Other category)'
+                : 'e.g. October shop electricity bill / godown transport charges'
+            }
+            required={category === 'OTHER'}
           />
         </div>
 
         {/* Payment Components Input */}
         <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
               Disbursed Money Tender (Cash & Bank)
             </span>
-            <div className="text-right">
+            <div className="text-right shrink-0">
               <span className="text-xs text-slate-500 block">Total Disbursed:</span>
               <span className="text-base font-bold font-mono text-teal-800">
                 {formatInr(calculatedTotal.toNumber())}

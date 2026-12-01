@@ -171,7 +171,7 @@ export const CustomerRefundModal: React.FC<CustomerRefundModalProps> = ({
         }
       }}
       title={`Disburse Customer Refund — ${customer.name}`}
-      size="lg"
+      size="xl"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Available Credit Header Card */}

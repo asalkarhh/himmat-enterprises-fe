@@ -19,7 +19,7 @@ export interface ExpenseComponentDto {
 export interface CreateExpenseRequest {
   expenseDate?: string | null; // YYYY-MM-DD
   category: ExpenseCategory;
-  description: string;
+  description?: string | null;
   amount: string;
   components: ExpenseComponentDto[];
   externalReference?: string | null;

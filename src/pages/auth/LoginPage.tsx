@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Building2, AlertCircle, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { authStore } from '../../api/authStore';
 import { useToast } from '../../hooks/useToast';
 import { Input } from '../../components/ui/Input';
 import { PasswordInput } from '../../components/ui/PasswordInput';
@@ -16,7 +17,7 @@ export const LoginPage: React.FC = () => {
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => authStore.consumeUnauthorizedReason());
   const [isRateLimited, setIsRateLimited] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 

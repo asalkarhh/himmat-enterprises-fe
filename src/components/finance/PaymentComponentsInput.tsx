@@ -84,9 +84,9 @@ export const PaymentComponentsInput: React.FC<PaymentComponentsInputProps> = ({
 
   return (
     <div className={`space-y-3 ${className}`}>
-      <div className="flex items-center justify-between">
-        <div>
-          <label className="block text-sm font-semibold text-slate-800">{label}</label>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          {label && <label className="block text-sm font-semibold text-slate-800">{label}</label>}
           {helperText && <p className="text-xs text-slate-500 mt-0.5">{helperText}</p>}
         </div>
         <Button
@@ -95,6 +95,7 @@ export const PaymentComponentsInput: React.FC<PaymentComponentsInputProps> = ({
           size="sm"
           onClick={handleAddComponent}
           disabled={disabled}
+          className="shrink-0 whitespace-nowrap"
           leftIcon={<Plus className="w-3.5 h-3.5" />}
         >
           Add Mode
@@ -108,7 +109,7 @@ export const PaymentComponentsInput: React.FC<PaymentComponentsInputProps> = ({
             className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm"
           >
             {/* Mode Select */}
-            <div className="w-full sm:w-36">
+            <div className="w-full sm:w-36 shrink-0">
               <Select
                 value={comp.method}
                 onChange={(e) => handleChangeMethod(idx, e.target.value as PaymentMethod)}
@@ -122,7 +123,7 @@ export const PaymentComponentsInput: React.FC<PaymentComponentsInputProps> = ({
             </div>
 
             {/* Amount */}
-            <div className="w-full sm:w-40">
+            <div className="w-full sm:w-36 shrink-0">
               <Input
                 placeholder="Amount (₹)"
                 value={comp.amount}
@@ -134,7 +135,7 @@ export const PaymentComponentsInput: React.FC<PaymentComponentsInputProps> = ({
 
             {/* Online Reference (only when ONLINE) */}
             {comp.method === 'ONLINE' ? (
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <Input
                   placeholder="Txn / UTR / Cheque Ref..."
                   value={comp.onlineReference || ''}
@@ -144,7 +145,7 @@ export const PaymentComponentsInput: React.FC<PaymentComponentsInputProps> = ({
                 />
               </div>
             ) : (
-              <div className="flex-1 text-xs text-slate-400 italic px-2">
+              <div className="flex-1 min-w-0 text-xs text-slate-400 italic px-2">
                 Physical counter cash receipt/payment
               </div>
             )}

@@ -338,40 +338,40 @@ export const ExpensesListPage: React.FC = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
+            <Table wrapperClassName="border-0 rounded-none shadow-none" ariaLabel="Operational expenses table">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Voucher #</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Description & Reference</TableHead>
-                  <TableHead>Payment Breakdown</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="text-right">Amount (₹)</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead align="center" className="w-12">#</TableHead>
+                  <TableHead align="center">Voucher #</TableHead>
+                  <TableHead align="center">Date</TableHead>
+                  <TableHead align="center">Category</TableHead>
+                  <TableHead align="center">Description &amp; Reference</TableHead>
+                  <TableHead align="center">Payment Breakdown</TableHead>
+                  <TableHead align="center">Status</TableHead>
+                  <TableHead align="center">Amount (₹)</TableHead>
+                  <TableHead align="center">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {expenses.map((exp, idx) => (
                   <TableRow key={exp.id} className="hover:bg-slate-50/70">
-                    <TableCell className="text-slate-400 font-mono text-center">
+                    <TableCell align="center" className="text-slate-400 font-mono">
                       {page * 15 + idx + 1}
                     </TableCell>
-                    <TableCell className="font-mono font-bold text-slate-900">
+                    <TableCell align="center" className="font-mono font-bold text-slate-900 whitespace-nowrap">
                       {exp.expenseNumber}
                     </TableCell>
-                    <TableCell className="text-slate-600 whitespace-nowrap">
+                    <TableCell align="center" className="text-slate-600 whitespace-nowrap">
                       {formatBusinessDate(exp.expenseDate)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell align="center">
                       <Badge variant="neutral" className="text-[10px]">
                         {exp.category}
                       </Badge>
                     </TableCell>
-                    <TableCell className="max-w-xs">
-                      <div className="font-medium text-slate-800 truncate" title={exp.description}>
-                        {exp.description}
+                    <TableCell align="center" className="max-w-xs">
+                      <div className="font-medium text-slate-800 truncate" title={exp.description || undefined}>
+                        {exp.description || <span className="text-slate-400 italic">—</span>}
                       </div>
                       {exp.externalReference && (
                         <span className="text-[10px] text-slate-400 block font-mono">
@@ -379,8 +379,8 @@ export const ExpensesListPage: React.FC = () => {
                         </span>
                       )}
                     </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
+                    <TableCell align="center">
+                      <div className="flex flex-wrap justify-center gap-1">
                         {exp.components.map((c, cIdx) => (
                           <Badge
                             key={cIdx}
@@ -394,7 +394,7 @@ export const ExpensesListPage: React.FC = () => {
                         ))}
                       </div>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell align="center">
                       <Badge
                         variant={exp.status === 'POSTED' ? 'default' : 'danger'}
                         className="text-[10px]"
@@ -402,13 +402,13 @@ export const ExpensesListPage: React.FC = () => {
                         {exp.status === 'POSTED' ? 'Posted' : 'Reversed'}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-mono font-bold text-slate-900">
+                    <TableCell align="center" className="font-mono font-bold text-slate-900 whitespace-nowrap">
                       <span className={exp.status === 'REVERSED' ? 'line-through text-slate-400' : ''}>
                         {formatInr(parseFloat(exp.amount))}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1">
+                    <TableCell align="center" className="whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1">
                         <Button
                           variant="ghost"
                           size="sm"

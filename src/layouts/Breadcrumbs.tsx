@@ -9,6 +9,11 @@ const routeNames: Record<string, string> = {
   users: 'Users & Roles',
   account: 'My Account',
   forbidden: 'Access Denied',
+  inventory: 'Inventory',
+  variants: 'Variants',
+  movements: 'Stock Movements',
+  billing: 'Billing',
+  invoices: 'Invoices',
 };
 
 export const Breadcrumbs: React.FC = () => {

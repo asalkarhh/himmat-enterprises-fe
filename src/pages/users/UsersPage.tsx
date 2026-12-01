@@ -67,6 +67,13 @@ export const UsersPage: React.FC = () => {
       ),
   });
 
+  const formatUserApiError = (err: ApiError, fallback: string) => {
+    if (err.fields && err.fields.length > 0) {
+      return err.fields.map((f) => `${f.field}: ${f.message}`).join(' • ');
+    }
+    return err.message || fallback;
+  };
+
   const createMutation = useMutation({
     mutationFn: (payload: CreateUserRequest) => userApi.createUser(payload),
     onSuccess: () => {
@@ -76,7 +83,7 @@ export const UsersPage: React.FC = () => {
       resetCreateForm();
     },
     onError: (err: ApiError) => {
-      setCreateError(err.message || 'Failed to create user');
+      setCreateError(formatUserApiError(err, 'Failed to create user'));
     },
   });
 
@@ -89,7 +96,7 @@ export const UsersPage: React.FC = () => {
       setEditingUser(null);
     },
     onError: (err: ApiError) => {
-      setEditError(err.message || 'Failed to update user');
+      setEditError(formatUserApiError(err, 'Failed to update user'));
     },
   });
 
@@ -113,16 +120,20 @@ export const UsersPage: React.FC = () => {
     e.preventDefault();
     setCreateError(null);
 
-    if (!newUsername.trim() || newUsername.length < 3) {
+    if (!newUsername.trim() || newUsername.trim().length < 3) {
       setCreateError('Username must be at least 3 characters.');
       return;
     }
-    if (!newDisplayName.trim()) {
-      setCreateError('Display name is required.');
+    if (!/^[a-zA-Z0-9_.-]+$/.test(newUsername.trim())) {
+      setCreateError('Username must contain only letters, numbers, dots, hyphens, or underscores (no spaces).');
       return;
     }
-    if (!newPassword || newPassword.length < 12) {
-      setCreateError('Password must be at least 12 characters.');
+    if (!newDisplayName.trim() || newDisplayName.trim().length < 2) {
+      setCreateError('Display name must be at least 2 characters.');
+      return;
+    }
+    if (!newPassword || newPassword.length < 8) {
+      setCreateError('Password must be at least 8 characters long.');
       return;
     }
 
@@ -368,8 +379,8 @@ export const UsersPage: React.FC = () => {
             autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Minimum 12 characters"
-            helperText="Must be at least 12 characters long"
+            placeholder="Minimum 8 characters"
+            helperText="Must be at least 8 characters long"
             disabled={createMutation.isPending}
           />
 

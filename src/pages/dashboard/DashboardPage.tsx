@@ -27,15 +27,55 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { Input } from '../../components/ui/Input';
 import { formatPercent } from '../../utils/formatters';
 
+function toLocalDateInput(date: Date): string {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function getLast30DaysRange(now = new Date()): { start: string; end: string } {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = new Date(end);
+  start.setDate(start.getDate() - 29);
+  return { start: toLocalDateInput(start), end: toLocalDateInput(end) };
+}
+
 export const DashboardPage: React.FC = () => {
   const { isOwner } = useAuth();
 
-  // Date range defaults: current calendar month
-  const todayStr = new Date().toISOString().split('T')[0];
-  const firstOfMonthStr = `${todayStr.slice(0, 7)}-01`;
+  // Default to rolling Last 30 Days so the dashboard shows recent activity even on the 1st of a new month
+  const initialRange = getLast30DaysRange();
+  const [startDate, setStartDate] = useState(initialRange.start);
+  const [endDate, setEndDate] = useState(initialRange.end);
 
-  const [startDate, setStartDate] = useState(firstOfMonthStr);
-  const [endDate, setEndDate] = useState(todayStr);
+  const applyPreset = (preset: 'today' | '7d' | '30d' | 'thisMonth' | 'lastMonth') => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (preset === 'today') {
+      const s = toLocalDateInput(today);
+      setStartDate(s);
+      setEndDate(s);
+    } else if (preset === '7d') {
+      const s = new Date(today);
+      s.setDate(s.getDate() - 6);
+      setStartDate(toLocalDateInput(s));
+      setEndDate(toLocalDateInput(today));
+    } else if (preset === '30d') {
+      const r = getLast30DaysRange(today);
+      setStartDate(r.start);
+      setEndDate(r.end);
+    } else if (preset === 'thisMonth') {
+      const first = new Date(today.getFullYear(), today.getMonth(), 1);
+      setStartDate(toLocalDateInput(first));
+      setEndDate(toLocalDateInput(today));
+    } else {
+      const firstPrev = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const lastPrev = new Date(today.getFullYear(), today.getMonth(), 0);
+      setStartDate(toLocalDateInput(firstPrev));
+      setEndDate(toLocalDateInput(lastPrev));
+    }
+  };
 
   const {
     data,
@@ -54,7 +94,7 @@ export const DashboardPage: React.FC = () => {
         },
         signal
       ),
-    staleTime: 30000,
+    staleTime: 0,
   });
 
   return (
@@ -76,15 +116,40 @@ export const DashboardPage: React.FC = () => {
       />
 
       {/* Date Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-white border border-slate-200 rounded-xl shadow-sm">
-        <div className="flex items-center gap-2 text-slate-700 text-sm font-medium">
-          <Calendar className="w-4 h-4 text-teal-700" />
-          <span>Activity Period</span>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 bg-white border border-slate-200 rounded-xl shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 text-slate-700 text-sm font-medium">
+            <Calendar className="w-4 h-4 text-teal-700" />
+            <span>Activity Period</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'today', label: 'Today' },
+                { id: '7d', label: 'Last 7 Days' },
+                { id: '30d', label: 'Last 30 Days' },
+                { id: 'thisMonth', label: 'This Month' },
+                { id: 'lastMonth', label: 'Last Month' },
+              ] as const
+            ).map((preset) => (
+              <Button
+                key={preset.id}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => applyPreset(preset.id)}
+                className="text-xs py-1 px-2.5 h-7"
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500">From:</span>
             <Input
+              aria-label="Activity Period From"
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
@@ -94,6 +159,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500">To:</span>
             <Input
+              aria-label="Activity Period To"
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
